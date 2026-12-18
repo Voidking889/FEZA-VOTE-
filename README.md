@@ -104,3 +104,145 @@ npm run dev
 Open http://localhost:3000.
 
 Never commit production credentials, voter data, login codes or secrets to this public repository.
+
+
+## Database addendum — v2.1 (apply on top of the v2 schema)
+
+This addendum extends the earlier schema; it does not replace the existing tables or constraints.
+
+### New enums
+
+```sql
+CREATE TYPE results_visibility AS ENUM (
+  'hidden', 'turnout_only', 'live', 'after_close'
+);
+
+CREATE TYPE candidate_status AS ENUM (
+  'pending', 'approved', 'rejected'
+);
+```
+
+### Elections additions
+
+Add to `elections`:
+
+```sql
+results_visibility results_visibility NOT NULL DEFAULT 'turnout_only',
+registration_opens_at timestamptz,
+registration_closes_at timestamptz,
+CHECK (
+  registration_opens_at IS NULL
+  OR registration_closes_at IS NULL
+  OR registration_closes_at > registration_opens_at
+)
+```
+
+The election status `published` is set automatically only after closing and writing the final results.
+
+### Candidates additions
+
+Add to `candidates`:
+
+```sql
+status candidate_status NOT NULL DEFAULT 'pending',
+reviewed_by uuid NULL REFERENCES admin_users(id),
+reviewed_at timestamptz,
+rejection_reason text,
+submitted_at timestamptz DEFAULT now()
+```
+
+Only `approved` candidates may appear on public candidate pages or ballots. Registration must verify that `student_id` exists in `voters` for the same `election_id`. Keep the existing `UNIQUE (election_id, student_id)` constraint so a student can submit at most one candidate row per election.
+
+### Admin login protection
+
+Add to `admin_users`:
+
+```sql
+failed_attempts int DEFAULT 0,
+locked_until timestamptz
+```
+
+Create `admin_sessions`:
+
+```sql
+CREATE TABLE admin_sessions (
+  id uuid PRIMARY KEY,
+  admin_id uuid NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  token_hash text UNIQUE NOT NULL,
+  ip_address inet,
+  user_agent text,
+  created_at timestamptz,
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz
+);
+```
+
+Store only a hash of the session token. Enforce expiry and revocation on every authenticated admin request.
+
+### Voter code event history
+
+Create `voter_code_events` to record administrative reset, resend and unlock actions:
+
+```sql
+CREATE TABLE voter_code_events (
+  id uuid PRIMARY KEY,
+  election_id uuid NOT NULL,
+  voter_id uuid NOT NULL,
+  admin_id uuid NOT NULL REFERENCES admin_users(id),
+  event text NOT NULL CHECK (event IN ('reset', 'resend', 'unlock')),
+  created_at timestamptz DEFAULT now(),
+  FOREIGN KEY (election_id, voter_id)
+    REFERENCES voters (election_id, id)
+);
+```
+
+Ensure `voters(election_id, id)` has a matching UNIQUE or PRIMARY KEY constraint so the composite foreign key is valid.
+
+### Public turnout view
+
+Create a restricted view exposing aggregate turnout only; it must never include candidate or position vote counts:
+
+```sql
+CREATE VIEW election_turnout AS
+SELECT
+  election_id,
+  COUNT(*) AS total_voters,
+  COUNT(*) FILTER (WHERE has_voted) AS voted,
+  CASE
+    WHEN COUNT(*) = 0 THEN 0
+    ELSE ROUND(
+      100.0 * COUNT(*) FILTER (WHERE has_voted) / COUNT(*),
+      2
+    )
+  END AS turnout_pct
+FROM voters
+GROUP BY election_id;
+```
+
+Grant public/API access only to this aggregate view as appropriate; do not grant public access to raw voter or vote tables.
+
+### Results and publication transaction
+
+Public results API behavior:
+1. If status is `open` and visibility is `turnout_only`, return only the matching `election_turnout` row.
+2. If status is `open` and visibility is `live`, return live candidate totals only if that override is intentionally enabled.
+3. If visibility is `hidden`, do not return public results.
+4. For `after_close`, do not return candidate totals until the election is closed/published.
+
+When closing an election, use one database transaction to:
+- Aggregate votes into `election_results`, including the abstain row.
+- Set `is_winner` and rank for each applicable result.
+- Set election status to `published` and `results_published_at = now()`.
+
+The close operation must be idempotent and concurrency-safe so retries cannot publish duplicate result rows or race with vote submissions. Define deterministic tie handling for winners.
+
+Admin dashboards may query live totals directly from `votes`, but every query must be scoped to the authenticated administrator's `election_id` (super admins are separately authorized).
+
+The votes-per-hour chart reads from `ballots.cast_hour`.
+
+### Additional vote constraints
+
+- A trigger or server-side transactional check must reject a vote for a candidate unless that candidate's status is `approved` at cast time.
+- For positions with `max_selections = 1`, enforce at most one `votes` row per `(ballot_id, position_id)`, using a database constraint/index where the schema permits.
+- Keep the existing one-vote-per-voter/position safeguards and test concurrent submissions.
+
