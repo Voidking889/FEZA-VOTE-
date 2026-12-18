@@ -135,7 +135,7 @@ CREATE TABLE votes (
   FOREIGN KEY (position_id, election_id) REFERENCES positions(id, election_id) ON DELETE CASCADE,
   FOREIGN KEY (candidate_id, election_id, position_id) REFERENCES candidates(id, election_id, position_id),
   CHECK ((is_abstain AND candidate_id IS NULL) OR (NOT is_abstain AND candidate_id IS NOT NULL)),
-  UNIQUE (ballot_id, position_id)
+  UNIQUE (ballot_id, position_id, candidate_id)
 );
 CREATE INDEX votes_results_idx ON votes(election_id, position_id, candidate_id);
 
