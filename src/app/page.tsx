@@ -9,7 +9,7 @@ const campuses = [
 export default async function HomePage() {
  const sql=getDb();
  const rows=await sql`SELECT c.slug,e.id AS election_id,e.name AS election_name,e.status,e.opens_at,e.closes_at FROM campuses c LEFT JOIN LATERAL (SELECT id,name,status,opens_at,closes_at FROM elections WHERE campus_id=c.id ORDER BY created_at DESC LIMIT 1) e ON true ORDER BY c.name`;
- const bySlug=new Map(rows.map((r:any)=>[r.slug,r]));
+ const bySlug=new Map(rows.map((r)=>[r.slug,r]));
  return <main className="site-shell">
   <header className="topbar"><Link className="brand" href="/" aria-label="Feza Vote home"><span className="brand-mark">F</span><span>FEZA<span style={{color:"#f47b20"}}>VOTE</span></span></Link><span className="nav-note">A voice for every student.</span></header>
   <section className="hero"><div><span className="eyebrow">Student elections, reimagined</span><h1>Your voice.<br/><span>Your choice.</span><br/>Your Feza.</h1><p className="hero-copy">A simple, modern voting experience built for the Feza School community. Choose your campus and take part in shaping your student leadership.</p><a className="primary-link" href="#campuses">Choose your campus <span aria-hidden="true">→</span></a></div>
