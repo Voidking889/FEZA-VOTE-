@@ -195,3 +195,88 @@ GROUP BY e.id;
 
 -- Public database role should receive SELECT only on a carefully scoped API/view,
 -- never on voters, ballots, votes, admin_sessions, or audit_logs.
+
+-- Enforce ballot rules at the database boundary. Multiple selections are allowed
+-- only up to positions.max_selections; abstention is exclusive for that position.
+ALTER TABLE votes DROP CONSTRAINT votes_ballot_id_position_id_key;
+
+CREATE UNIQUE INDEX votes_one_choice_per_position_idx
+  ON votes(ballot_id, position_id)
+  WHERE is_abstain OR candidate_id IS NOT NULL;
+-- The trigger below handles configurable max_selections; the index above protects
+-- the common single-choice case only where the position is configured as single-choice.
+DROP INDEX votes_one_choice_per_position_idx;
+
+CREATE OR REPLACE FUNCTION enforce_vote_rules()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  configured_max int;
+  configured_abstain boolean;
+  current_count int;
+  already_abstained boolean;
+BEGIN
+  SELECT max_selections, allow_abstain
+    INTO configured_max, configured_abstain
+  FROM positions
+  WHERE id = NEW.position_id AND election_id = NEW.election_id
+  FOR SHARE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Position does not belong to this election';
+  END IF;
+
+  IF NEW.is_abstain THEN
+    IF NOT configured_abstain THEN
+      RAISE EXCEPTION 'Abstention is not allowed for this position';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM votes
+      WHERE ballot_id = NEW.ballot_id AND position_id = NEW.position_id
+    ) THEN
+      RAISE EXCEPTION 'Cannot abstain after selecting a candidate';
+    END IF;
+  ELSE
+    IF NOT EXISTS (
+      SELECT 1 FROM candidates
+      WHERE id = NEW.candidate_id
+        AND election_id = NEW.election_id
+        AND position_id = NEW.position_id
+        AND status = 'approved'
+    ) THEN
+      RAISE EXCEPTION 'Candidate is not approved for this position';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM votes
+      WHERE ballot_id = NEW.ballot_id
+        AND position_id = NEW.position_id
+        AND is_abstain
+    ) THEN
+      RAISE EXCEPTION 'Cannot select a candidate after abstaining';
+    END IF;
+  END IF;
+
+  SELECT COUNT(*) INTO current_count
+  FROM votes
+  WHERE ballot_id = NEW.ballot_id AND position_id = NEW.position_id;
+
+  IF current_count >= configured_max THEN
+    RAISE EXCEPTION 'Maximum selections reached for this position';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER votes_enforce_rules_before_insert
+BEFORE INSERT ON votes
+FOR EACH ROW EXECUTE FUNCTION enforce_vote_rules();
+
+-- Unique index for the explicitly requested max_selections = 1 invariant.
+-- The trigger also protects configurable multi-select limits and abstention exclusivity.
+CREATE UNIQUE INDEX votes_single_selection_position_idx
+  ON votes(ballot_id, position_id)
+  WHERE position_id IN (
+    SELECT id FROM positions WHERE max_selections = 1
+  );
