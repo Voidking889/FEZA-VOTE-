@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const campuses = [
   { number: "01", name: "Feza Boys", detail: "Student elections for Feza Boys campus." },
   { number: "02", name: "Feza Girls", detail: "Student elections for Feza Girls campus." },
@@ -8,10 +10,10 @@ export default function HomePage() {
   return (
     <main className="site-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Feza Vote home">
+        <Link className="brand" href="/" aria-label="Feza Vote home">
           <span className="brand-mark">F</span>
           <span>FEZA<span style={{ color: "#f47b20" }}>VOTE</span></span>
-        </a>
+        </Link>
         <span className="nav-note">A voice for every student.</span>
       </header>
 
@@ -57,12 +59,12 @@ export default function HomePage() {
           </div>
           <div className="campus-grid">
             {campuses.map((campus) => (
-              <a className="campus-card" href={`/campus/${campus.name.toLowerCase().replaceAll(" ", "-")}`} key={campus.number}>
+              <Link className="campus-card" href={`/campus/${campus.name.toLowerCase().replaceAll(" ", "-")}`} key={campus.number}>
                 <span className="campus-number">CAMPUS {campus.number}</span>
                 <span className="card-arrow" aria-hidden="true">↗</span>
                 <h3>{campus.name}</h3>
                 <p>{campus.detail}</p>
-              </a>
+              </Link>
             ))}
           </div>
         </div>
