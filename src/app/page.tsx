@@ -59,7 +59,7 @@ export default function HomePage() {
           </div>
           <div className="campus-grid">
             {campuses.map((campus) => (
-              <Link className="campus-card" href={`/campus/${campus.name.toLowerCase().replaceAll(" ", "-")}`} key={campus.number}>
+              <Link className="campus-card" href={`/${campus.name.toLowerCase().replaceAll(" ", "-")}`} key={campus.number}>
                 <span className="campus-number">CAMPUS {campus.number}</span>
                 <span className="card-arrow" aria-hidden="true">↗</span>
                 <h3>{campus.name}</h3>
