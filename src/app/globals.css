@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --orange: #f47b20;
+  --ink: #101820;
+  --panel: #17232d;
+  --muted: #9aa8b3;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: #f7f8fa;
+  font-family: Poppins, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+a { color: inherit; text-decoration: none; }
+button, a { -webkit-tap-highlight-color: transparent; }
+::selection { background: rgba(244,123,32,.35); }
+
+.site-shell { min-height: 100vh; overflow: hidden; }
+.topbar {
+  width: min(1160px, calc(100% - 40px)); margin: 0 auto; height: 82px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.brand { display:flex; gap:12px; align-items:center; font-weight:800; letter-spacing:-.04em; font-size:1.25rem; }
+.brand-mark { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:var(--orange); color:#101820; font-weight:900; box-shadow:0 8px 30px #f47b2030; }
+.nav-note { color:#aeb9c2; font-size:.88rem; }
+.hero {
+  width:min(1160px, calc(100% - 40px)); margin:0 auto; min-height:620px;
+  display:grid; grid-template-columns:1.05fr .95fr; align-items:center; gap:35px; padding:65px 0 70px;
+}
+.eyebrow { display:inline-flex; align-items:center; gap:9px; color:#ffad70; text-transform:uppercase; letter-spacing:.16em; font-size:.72rem; font-weight:800; }
+.eyebrow:before { content:""; width:22px; height:2px; background:var(--orange); }
+.hero h1 { font-size:clamp(3rem, 6.2vw, 5.8rem); line-height:.99; letter-spacing:-.075em; margin:22px 0; max-width:650px; }
+.hero h1 span { color:var(--orange); }
+.hero-copy { max-width:510px; color:#aeb9c2; font-size:1.05rem; line-height:1.8; }
+.primary-link { display:inline-flex; align-items:center; gap:12px; background:var(--orange); color:#111820; padding:15px 21px; border-radius:12px; font-weight:800; margin-top:24px; box-shadow:0 12px 35px #f47b202c; transition:transform .2s, box-shadow .2s; }
+.primary-link:hover { transform:translateY(-3px); box-shadow:0 16px 40px #f47b2044; }
+.hero-art { min-height:440px; position:relative; display:grid; place-items:center; perspective:900px; }
+.art-glow { position:absolute; width:330px; height:330px; border-radius:50%; background:#f47b2018; filter:blur(45px); }
+.ballot-box { position:absolute; width:250px; height:170px; bottom:70px; left:50%; transform:translateX(-50%) rotateX(-8deg); border-radius:18px 18px 28px 28px; background:linear-gradient(145deg,#263846,#111b23); border:1px solid #52616b; box-shadow:0 35px 55px #0008; }
+.ballot-box:before { content:""; position:absolute; left:18px; right:18px; top:-9px; height:22px; border-radius:8px; background:#0c1319; border:1px solid #53616b; }
+.ballot-box:after { content:"FEZA VOTE"; position:absolute; left:0; right:0; top:63px; text-align:center; color:#ff9a50; font-weight:900; letter-spacing:.18em; font-size:1.15rem; }
+.ballot-slot { position:absolute; width:105px; height:5px; background:#05090d; top:0; left:50%; transform:translateX(-50%); border-radius:9px; z-index:2; }
+.paper { position:absolute; width:112px; height:148px; background:linear-gradient(145deg,#fff,#e7edf0); color:#17232d; border-radius:7px; box-shadow:0 15px 35px #0007; padding:13px; left:50%; top:62px; margin-left:-56px; transform-origin:50% 100%; animation:drop 4.8s ease-in-out infinite; }
+.paper:before { content:""; display:block; width:34px; height:5px; border-radius:5px; background:var(--orange); margin-bottom:13px; }
+.paper-line { height:5px; border-radius:5px; background:#c4cdd2; margin:8px 0; }
+.paper-line.short { width:62%; }
+.paper-check { width:13px; height:13px; border:2px solid #87949b; border-radius:3px; float:right; margin-top:-17px; }
+.paper-two { animation-delay:1.6s; transform:scale(.82) rotate(8deg); opacity:.85; }
+.paper-three { animation-delay:3.2s; transform:scale(.72) rotate(-8deg); opacity:.7; }
+@keyframes drop {
+  0%,12% { transform:translateY(-30px) rotate(-7deg); opacity:0; }
+  25% { opacity:1; }
+  68% { transform:translateY(150px) rotate(4deg); opacity:1; }
+  78%,100% { transform:translateY(170px) rotate(0); opacity:0; }
+}
+.art-caption { position:absolute; bottom:18px; color:#82919b; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; }
+.campus-section { background:#131e27; border-top:1px solid #ffffff10; padding:75px 20px 90px; }
+.section-inner { width:min(1000px,100%); margin:auto; }
+.section-heading { text-align:center; margin-bottom:38px; }
+.section-heading h2 { font-size:clamp(2rem,4vw,3rem); letter-spacing:-.055em; margin:12px 0; }
+.section-heading p { color:var(--muted); margin:0; }
+.campus-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.campus-card { border:1px solid #ffffff16; background:linear-gradient(145deg,#1c2a35,#17232c); border-radius:18px; padding:24px; min-height:175px; transition:border-color .2s, transform .2s; }
+.campus-card:hover { border-color:#f47b20aa; transform:translateY(-4px); }
+.campus-number { color:#ff9a50; font-size:.75rem; font-weight:800; letter-spacing:.12em; }
+.campus-card h3 { font-size:1.25rem; margin:22px 0 8px; }
+.campus-card p { color:#9aa8b3; font-size:.88rem; margin:0; line-height:1.6; }
+.card-arrow { color:var(--orange); float:right; font-size:1.2rem; }
+.footer { width:min(1160px,calc(100% - 40px)); margin:auto; padding:25px 0; display:flex; justify-content:space-between; color:#7f8e99; font-size:.78rem; }
+@media (max-width:760px) {
+  .topbar { height:70px; }
+  .nav-note { display:none; }
+  .hero { grid-template-columns:1fr; padding:55px 0 35px; gap:5px; }
+  .hero h1 { max-width:550px; }
+  .hero-art { min-height:365px; }
+  .ballot-box { bottom:55px; }
+  .art-caption { bottom:5px; }
+  .campus-grid { grid-template-columns:1fr; }
+  .campus-card { min-height:145px; }
+  .footer { gap:10px; flex-direction:column; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *:before, *:after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  .paper { display:none; }
+}
