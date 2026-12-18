@@ -156,6 +156,13 @@ CREATE TABLE election_results (
   UNIQUE (election_id, position_id, candidate_id, is_abstain)
 );
 
+CREATE UNIQUE INDEX election_results_candidate_unique_idx
+  ON election_results(election_id, position_id, candidate_id)
+  WHERE candidate_id IS NOT NULL;
+CREATE UNIQUE INDEX election_results_abstain_unique_idx
+  ON election_results(election_id, position_id)
+  WHERE is_abstain;
+
 CREATE TABLE audit_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   election_id uuid REFERENCES elections(id) ON DELETE SET NULL,
@@ -217,6 +224,14 @@ DECLARE
   current_count int;
   already_abstained boolean;
 BEGIN
+  PERFORM 1 FROM elections
+  WHERE id = NEW.election_id AND status = 'open'
+  FOR SHARE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Election is not open for voting';
+  END IF;
+
   PERFORM 1 FROM ballots
   WHERE id = NEW.ballot_id AND election_id = NEW.election_id
   FOR UPDATE;
