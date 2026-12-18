@@ -2,25 +2,14 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getAdminSession } from "@/lib/admin-auth";
+import { getDb } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export default async function AdminHomePage() {
-  const requestHeaders = await headers();
-  const session = await getAdminSession(new Request("https://feza-vote.internal/admin", { headers: requestHeaders }));
-  if (!session) redirect("/admin/login");
-  return <main style={{ minHeight: "100vh", padding: 24, background: "#101820", color: "#f7f8fa" }}>
-    <header style={{ maxWidth: 1000, margin: "20px auto 48px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-      <Link href="/" style={{ color: "#ff9a50", fontWeight: 900 }}>FEZA VOTE</Link>
-      <form action="/api/admin/logout" method="post"><button style={{ border: "1px solid #ffffff30", background: "transparent", color: "#f7f8fa", borderRadius: 9, padding: "9px 14px" }}>Sign out</button></form>
-    </header>
-    <section style={{ maxWidth: 1000, margin: "auto" }}>
-      <p style={{ color: "#ffad70", fontSize: 12, fontWeight: 800, letterSpacing: ".16em" }}>ADMINISTRATION</p>
-      <h1 style={{ fontSize: 38, letterSpacing: "-.05em", margin: "8px 0" }}>Welcome back</h1>
-      <p style={{ color: "#9aa8b3" }}>{session.email} · {session.role.replace("_", " ")}</p>
-      <div style={{ marginTop: 30, padding: 24, border: "1px solid #ffffff18", borderRadius: 18, background: "#17232d" }}>
-        <h2 style={{ marginTop: 0 }}>Administrator access is active</h2>
-        <p style={{ color: "#aeb9c2", lineHeight: 1.7 }}>Your secure session is verified. The next development step is campus election setup and role-scoped administration.</p>
-        <p style={{ color: "#ffad70", fontSize: 13 }}>Access scope: {session.role === "super_admin" ? "All Feza campuses" : session.electionCampusSlug ?? "Assigned election"}</p>
-      </div>
-    </section>
-  </main>;
+ const requestHeaders=await headers();
+ const session=await getAdminSession(new Request("https://feza-vote.internal/admin",{headers:requestHeaders}));
+ if(!session)redirect("/admin/login");
+ if(session.role==="election_admin"&&session.electionCampusSlug)redirect(`/admin/${session.electionCampusSlug}`);
+ const sql=getDb();
+ const campuses=await sql`SELECT c.slug,c.name,e.name AS election_name,e.status,t.total_voters,t.voted,t.turnout_pct FROM campuses c LEFT JOIN LATERAL (SELECT * FROM elections WHERE campus_id=c.id ORDER BY created_at DESC LIMIT 1) e ON true LEFT JOIN election_turnout t ON t.election_id=e.id ORDER BY c.name`;
+ return <main style={{minHeight:"100vh",padding:24,background:"#101820",color:"#f7f8fa"}}><header style={{maxWidth:1050,margin:"20px auto 45px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><Link href="/" style={{color:"#ff9a50",fontWeight:900}}>FEZA VOTE</Link><div style={{display:"flex",gap:12,alignItems:"center"}}><Link href="/admin/admins" style={{color:"#ffad70"}}>Administrators</Link><form action="/api/admin/logout" method="post"><button style={{border:"1px solid #ffffff30",background:"transparent",color:"#f7f8fa",borderRadius:9,padding:"9px 14px"}}>Sign out</button></form></div></header><section style={{maxWidth:1050,margin:"auto"}}><p style={{color:"#ffad70",fontSize:12,fontWeight:800,letterSpacing:".16em"}}>SUPER ADMINISTRATION</p><h1 style={{fontSize:42,letterSpacing:"-.05em",margin:"8px 0"}}>All campuses</h1><p style={{color:"#9aa8b3"}}>{session.email} · Full system access</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(250px,1fr))",gap:15,marginTop:28}}>{campuses.map(c=><Link key={c.slug} href={`/admin/${c.slug}`} style={{padding:22,border:"1px solid #ffffff18",borderRadius:17,background:"#17232d",display:"block"}}><span style={{color:"#ffad70",fontSize:12,fontWeight:800}}>CAMPUS</span><h2 style={{margin:"10px 0"}}>{c.name}</h2><p style={{color:"#9aa8b3",fontSize:13}}>{c.election_name??"No election created"} · {String(c.status??"not_created").replace("_"," ")}</p><div style={{display:"flex",gap:20,marginTop:20}}><span><b>{Number(c.total_voters??0)}</b><small style={{display:"block",color:"#9aa8b3"}}>Eligible</small></span><span><b>{Number(c.voted??0)}</b><small style={{display:"block",color:"#9aa8b3"}}>Voted</small></span><span><b>{Number(c.turnout_pct??0)}%</b><small style={{display:"block",color:"#9aa8b3"}}>Turnout</small></span></div><p style={{color:"#ffad70",marginBottom:0,marginTop:22}}>Manage campus →</p></Link>)}</div><section style={{marginTop:26,padding:22,border:"1px solid #ffffff18",borderRadius:16,background:"#17232d"}}><h2>System administration</h2><p style={{color:"#9aa8b3"}}>Manage campus administrators and review access assignments.</p><Link href="/admin/admins" style={{color:"#ffad70",fontWeight:800}}>Open administrator management →</Link></section></section></main>;
 }
