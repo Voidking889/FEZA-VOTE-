@@ -205,8 +205,6 @@ GROUP BY e.id;
 
 -- Enforce ballot rules at the database boundary. Multiple selections are allowed
 -- only up to positions.max_selections; abstention is exclusive for that position.
-ALTER TABLE votes DROP CONSTRAINT votes_ballot_id_position_id_key;
-
 CREATE UNIQUE INDEX votes_one_choice_per_position_idx
   ON votes(ballot_id, position_id)
   WHERE is_abstain OR candidate_id IS NOT NULL;
