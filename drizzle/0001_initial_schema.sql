@@ -217,6 +217,14 @@ DECLARE
   current_count int;
   already_abstained boolean;
 BEGIN
+  PERFORM 1 FROM ballots
+  WHERE id = NEW.ballot_id AND election_id = NEW.election_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Ballot does not belong to this election';
+  END IF;
+
   SELECT max_selections, allow_abstain
     INTO configured_max, configured_abstain
   FROM positions
@@ -273,10 +281,5 @@ CREATE TRIGGER votes_enforce_rules_before_insert
 BEFORE INSERT ON votes
 FOR EACH ROW EXECUTE FUNCTION enforce_vote_rules();
 
--- Unique index for the explicitly requested max_selections = 1 invariant.
--- The trigger also protects configurable multi-select limits and abstention exclusivity.
-CREATE UNIQUE INDEX votes_single_selection_position_idx
-  ON votes(ballot_id, position_id)
-  WHERE position_id IN (
-    SELECT id FROM positions WHERE max_selections = 1
-  );
+-- The trigger serializes inserts by locking the ballot row, enforcing the
+-- max_selections rule without an invalid cross-table partial-index predicate.
