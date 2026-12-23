@@ -33,7 +33,7 @@ export default function AdminSecurityPage() {
   }
 
   const field: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "14px 15px", borderRadius: 10, border: "1px solid #ffffff24", background: "#0d1822", color: "#fff", outline: "none" };
-  const label: React.CSSProperties = { display: "block", color: "#c4d0d9", fontSize: 13, fontWeight: 700, marginBottom: 8 };
+  const label: CSSProperties = { display: "block", color: "#c4d0d9", fontSize: 13, fontWeight: 700, marginBottom: 8 };
 
   return <main style={{ minHeight: "100vh", padding: 24, background: "#101820", color: "#f7f8fa" }}>
     <div style={{ maxWidth: 650, margin: "35px auto" }}>
