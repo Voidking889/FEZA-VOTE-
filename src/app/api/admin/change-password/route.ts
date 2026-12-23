@@ -4,9 +4,7 @@ import {
   ADMIN_SESSION_COOKIE,
   getAdminSession,
   hashPassword,
-  hashSessionToken,
   isValidPassword,
-  readCookie,
   verifyPassword,
   writeAdminAudit,
 } from "@/lib/admin-auth";
