@@ -16,9 +16,7 @@ export async function POST(
 ) {
   const { campus } = await params;
   const suffix = campusSuffix[campus];
-  if (!suffix) {
-    return NextResponse.json({ valid: false, message: "Unknown campus." }, { status: 404 });
-  }
+  if (!suffix) return NextResponse.json({ valid: false, message: "Unknown campus." }, { status: 404 });
 
   let body: unknown;
   try {
@@ -27,19 +25,20 @@ export async function POST(
     return NextResponse.json({ valid: false, message: "Enter your voting token." }, { status: 400 });
   }
 
-  const rawToken =
+  const suppliedToken =
     typeof body === "object" && body !== null && "token" in body && typeof body.token === "string"
-      ? body.token.trim().toUpperCase()
+      ? body.token.trim()
       : "";
-
-  const expectedPattern = new RegExp(`^[A-Z0-9]{4}\\.${suffix}$`);
-  if (!expectedPattern.test(rawToken)) {
+  const expectedPattern = new RegExp(`^[A-Z0-9]{4}\\.${suffix}$`, "i");
+  if (!expectedPattern.test(suppliedToken)) {
     return NextResponse.json({
       valid: false,
       message: `This campus requires a token in the format XXXX.${suffix}.`,
     }, { status: 400 });
   }
 
+  const normalizedToken = `${suppliedToken.slice(0, 4).toUpperCase()}.${suffix}`;
+  const tokenHash = createHash("sha256").update(normalizedToken).digest("hex");
   const sql = getDb();
   const rows = await sql`
     SELECT vt.id
@@ -48,7 +47,7 @@ export async function POST(
     JOIN campuses c ON c.id = vt.campus_id
     WHERE c.slug = ${campus}
       AND e.status = 'open'
-      AND vt.token_hash = ${createHash("sha256").update(rawToken).digest("hex")}
+      AND vt.token_hash = ${tokenHash}
       AND vt.used_at IS NULL
     ORDER BY e.created_at DESC
     LIMIT 1
