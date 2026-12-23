@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
 
   if (fullName.length < 2 || fullName.length > 100 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      !/^[a-z0-9_-]{3,40}$/.test(username) ||
+      username !== "sharkwire" ||
       !isValidPassword(body.password)) {
     return NextResponse.json({ error: "Check your name, email, username and password requirements." }, { status: 400 });
   }
