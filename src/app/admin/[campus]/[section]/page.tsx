@@ -3,9 +3,10 @@ import {headers} from "next/headers";
 import {notFound,redirect} from "next/navigation";
 import {getAdminSession} from "@/lib/admin-auth";
 import {getDb} from "@/lib/db";
+import TokenAdminPanel from "../tokens/token-admin-panel";
 export const dynamic="force-dynamic";
 const campuses:Record<string,string>={"feza-boys":"Feza Boys","feza-girls":"Feza Girls","feza-primary":"Feza Primary"};
-const sections:Record<string,string>={settings:"Election settings",positions:"Positions",candidates:"Candidates",voters:"Voters",control:"Election control",results:"Results",audit:"Audit log"};
+const sections:Record<string,string>={settings:"Election settings",positions:"Positions",candidates:"Candidates",voters:"Voters",tokens:"Voting tokens",control:"Election control",results:"Results",audit:"Audit log"};
 export default async function AdminSectionPage({params}:{params:Promise<{campus:string;section:string}>}) {
  const {campus,section}=await params;if(!campuses[campus]||!sections[section])notFound();
  const h=await headers();const session=await getAdminSession(new Request("https://feza-vote.internal/admin",{headers:h}));if(!session)redirect("/admin/login");if(session.role!=="super_admin"&&session.electionCampusSlug!==campus)notFound();
@@ -18,6 +19,7 @@ export default async function AdminSectionPage({params}:{params:Promise<{campus:
  if(section==="audit")rows=await sql`SELECT event,actor_type,target_type,created_at FROM audit_logs WHERE election_id=${election.id} ORDER BY created_at DESC LIMIT 100`;
  return <main style={main}><div style={{maxWidth:1000,margin:"auto"}}><Link href={`/admin/${campus}`} style={{color:"#ff9a50"}}>← {campuses[campus]} dashboard</Link><p style={eyebrow}>{campuses[campus].toUpperCase()}</p><h1 style={{fontSize:38}}>{sections[section]}</h1><p style={{color:"#9aa8b3"}}>{election.name} · {String(election.status).replace("_"," ")}</p>
  {section==="settings"?<Panel><p>Election: <b>{election.name}</b></p><p>Status: {String(election.status)}</p><p>Opens: {election.opens_at?new Date(election.opens_at).toLocaleString():"Not scheduled"}</p><p>Closes: {election.closes_at?new Date(election.closes_at).toLocaleString():"Not scheduled"}</p><p>Public results visibility: {String(election.results_visibility)}</p><small>Editing controls will be enabled after the settings API is implemented and verified.</small></Panel>:null}
+ {section==="tokens"?<TokenAdminPanel campus={campus}/>:null}
  {section==="control"?<Panel><h2>Election status: {String(election.status)}</h2><p>Opening, closing and publishing are protected actions. They will be enabled through a server-verified control endpoint; this page does not perform unsafe direct database changes.</p></Panel>:null}
  {section==="positions"?<Rows rows={rows} fields={["title","display_order","max_selections","allow_abstain","approved_candidates"]}/>:null}
  {section==="candidates"?<Rows rows={rows} fields={["full_name","student_id","status","slogan","submitted_at"]}/>:null}
