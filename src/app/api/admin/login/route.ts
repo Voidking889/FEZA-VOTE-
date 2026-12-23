@@ -11,6 +11,8 @@ export async function POST(request: NextRequest) {
   const outcome = await sql.begin(async (tx) => {
     const rows = await tx`SELECT id, email, password_hash, role, election_id, is_active, locked_until FROM admin_users WHERE username = ${username} FOR UPDATE`;
     const admin = rows[0]; if (!admin || !admin.is_active) return { status: "invalid" as const };
+    // The reserved sharkwire account is exclusively the Super Admin identity.
+    if ((username === "sharkwire" && admin.role !== "super_admin") || (admin.role === "super_admin" && username !== "sharkwire")) return { status: "invalid" as const };
     if (admin.locked_until && new Date(admin.locked_until).getTime() > Date.now()) return { status: "locked" as const };
     if (!(await verifyPassword(password, admin.password_hash))) { await tx`UPDATE admin_users SET failed_attempts = failed_attempts + 1, locked_until = CASE WHEN failed_attempts + 1 >= 5 THEN now() + make_interval(mins => 15) ELSE locked_until END WHERE id = ${admin.id}`; return { status: "invalid" as const }; }
     await tx`UPDATE admin_users SET failed_attempts = 0, locked_until = NULL WHERE id = ${admin.id}`;
