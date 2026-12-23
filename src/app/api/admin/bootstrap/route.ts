@@ -24,12 +24,12 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
 
-  const fullName = typeof body.fullName === "string" ? body.fullName.trim().replace(/\\s+/g, " ") : "";
+  const fullName = typeof body.fullName === "string" ? body.fullName.trim().replace(/\s+/g, " ") : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
 
   if (fullName.length < 2 || fullName.length > 100 ||
-      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       !/^[a-z0-9_-]{3,40}$/.test(username) ||
       !isValidPassword(body.password)) {
     return NextResponse.json({ error: "Check your name, email, username and password requirements." }, { status: 400 });
