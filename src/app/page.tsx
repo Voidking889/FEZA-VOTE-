@@ -1,3 +1,4 @@
+// Campus page queries intentionally use inferred database row types; avoid explicit `any`.
 import Link from "next/link";
 import { getDb } from "@/lib/db";
 export const dynamic = "force-dynamic";
