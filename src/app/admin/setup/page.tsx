@@ -114,7 +114,7 @@ export default function AdminSetupPage() {
           <div style={{ textAlign: "center", padding: "54px 4px 20px" }}>
             <div style={{ width: 72, height: 72, margin: "0 auto 22px", borderRadius: 24, display: "grid", placeItems: "center", background: "#10b98120", color: "#6ee7b7", fontSize: 34 }}>✓</div>
             <p style={{ color: "#6ee7b7", fontSize: 11, fontWeight: 900, letterSpacing: ".18em" }}>SETUP COMPLETE</p>
-            <h1 style={{ fontSize: 30, letterSpacing: "-.04em", margin: "10px 0" }}>You're all set.</h1>
+            <h1 style={{ fontSize: 30, letterSpacing: "-.04em", margin: "10px 0" }}>You&apos;re all set.</h1>
             <p style={{ color: "#a9b7c6", lineHeight: 1.7 }}>{message} You can now sign in with your username and password.</p>
             <Link href="/admin/login" style={{ ...primaryButton, display: "inline-block", marginTop: 18, textDecoration: "none" }}>Go to administrator sign in →</Link>
             <p style={{ color: "#77889a", fontSize: 12, marginTop: 24 }}>For security, remove the temporary setup secret from your Vercel environment variables and redeploy.</p>
