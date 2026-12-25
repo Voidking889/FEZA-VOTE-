@@ -65,7 +65,7 @@ export default function AdminManagementPanel() {
 
       <section style={{ marginTop: 24, padding: 22, border: "1px solid #ffffff20", borderRadius: 16, background: "#17232d" }}>
         <h2 style={{ marginTop: 0 }}>Grant campus access</h2>
-        <p style={{ color: "#9aa8b3", fontSize: 13 }}>The Super Admin assigns the campus and creates the administrator's login. The selected campus must already have an election.</p>
+        <p style={{ color: "#9aa8b3", fontSize: 13 }}>The Super Admin assigns the campus and creates the administrator&apos;s login. The selected campus must already have an election.</p>
         <form onSubmit={create} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14, marginTop: 18 }}>
           <label style={label}>Full name<input required minLength={2} maxLength={100} value={fullName} onChange={e => setFullName(e.target.value)} style={field} placeholder="Administrator name" /></label>
           <label style={label}>Username<input required minLength={3} maxLength={40} pattern="[A-Za-z0-9_-]+" value={username} onChange={e => setUsername(e.target.value.toLowerCase())} style={field} placeholder="e.g. boysadmin" /></label>
@@ -86,7 +86,7 @@ export default function AdminManagementPanel() {
           <button type="button" onClick={() => void changeStatus(admin)} style={{ border: "1px solid #ffffff30", borderRadius: 9, padding: "10px 13px", background: admin.is_active ? "#7f1d1d40" : "#14532d50", color: "#fff", fontWeight: 800 }}>{admin.is_active ? "Revoke access" : "Restore access"}</button>
         </article>)}
       </section>
-      <p style={{ color: "#7d8b96", fontSize: 12, marginTop: 18 }}>Revoking access also ends that administrator's active sessions. The Super Admin account cannot be changed here.</p>
+      <p style={{ color: "#7d8b96", fontSize: 12, marginTop: 18 }}>Revoking access also ends that administrator&apos;s active sessions. The Super Admin account cannot be changed here.</p>
     </div>
   </main>;
 }
