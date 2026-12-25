@@ -1,7 +1,14 @@
-import Link from "next/link";
-import {headers} from "next/headers";
-import {redirect} from "next/navigation";
-import {getAdminSession} from "@/lib/admin-auth";
-import {getDb} from "@/lib/db";
-export const dynamic="force-dynamic";
-export default async function AdminsPage(){const h=await headers();const s=await getAdminSession(new Request("https://feza-vote.internal/admin/admins",{headers:h}));if(!s)redirect("/admin/login");if(s.role!=="super_admin")redirect("/admin");const sql=getDb();const rows=await sql`SELECT a.email,a.role,a.is_active,a.created_at,c.name AS campus_name FROM admin_users a LEFT JOIN elections e ON e.id=a.election_id LEFT JOIN campuses c ON c.id=e.campus_id ORDER BY a.created_at DESC`;return <main style={{minHeight:"100vh",background:"#101820",color:"#f7f8fa",padding:22}}><div style={{maxWidth:950,margin:"auto"}}><Link href="/admin" style={{color:"#ff9a50"}}>← Admin home</Link><h1 style={{fontSize:38,marginTop:40}}>Administrator management</h1><p style={{color:"#9aa8b3"}}>Super-admin view of all administrator accounts and campus assignments.</p><section style={{marginTop:25,padding:20,border:"1px solid #ffffff20",borderRadius:16,background:"#17232d"}}>{rows.map((a,i)=><article key={i} style={{padding:"14px 0",borderBottom:"1px solid #ffffff14"}}><b>{a.email}</b><p style={{color:"#9aa8b3",margin:"6px 0"}}>{String(a.role).replace("_"," ")} · {a.campus_name??"All campuses"} · {a.is_active?"Active":"Inactive"}</p></article>)}{rows.length===0?<p>No administrator accounts found.</p>:null}</section><p style={{color:"#82919b",fontSize:13,marginTop:18}}>Account creation and deactivation controls will be connected to audited server endpoints before they are enabled.</p></div></main>}
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getAdminSession } from "@/lib/admin-auth";
+import AdminManagementPanel from "./admin-management-panel";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminsPage() {
+  const requestHeaders = await headers();
+  const session = await getAdminSession(new Request("https://feza-vote.internal/admin/admins", { headers: requestHeaders }));
+  if (!session) redirect("/admin/login");
+  if (session.role !== "super_admin") redirect("/admin");
+  return <AdminManagementPanel />;
+}
