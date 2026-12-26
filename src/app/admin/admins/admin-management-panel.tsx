@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent, type CSSProperties } from "react";
 import Link from "next/link";
 
+type Application = { id: string; full_name: string; username: string; email: string; campus_name: string; campus_slug: string; created_at: string };
 type Admin = {
   id: string; full_name: string | null; username: string; email: string;
   is_active: boolean; created_at: string; campus_slug: string | null; campus_name: string | null;
@@ -17,6 +18,7 @@ const label: CSSProperties = { display: "grid", gap: 7, color: "#c4d0d9", fontSi
 
 export default function AdminManagementPanel() {
   const [admins, setAdmins] = useState<Admin[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -31,6 +33,9 @@ export default function AdminManagementPanel() {
     const data = await response.json();
     if (response.ok) setAdmins(data.admins ?? []);
     else setError(data.error ?? "Could not load administrators.");
+    const pending = await fetch("/api/admin/registration/applications", { cache: "no-store" });
+    const pendingData = await pending.json();
+    if (pending.ok) setApplications(pendingData.applications ?? []);
   }
   useEffect(() => { void load(); }, []);
 
@@ -45,6 +50,15 @@ export default function AdminManagementPanel() {
       await load();
     } catch { setError("Network error. Please try again."); }
     finally { setBusy(false); }
+  }
+
+
+  async function reviewApplication(application: Application, decision: "approve" | "reject") {
+    setError(""); setMessage("");
+    const response = await fetch("/api/admin/registration/applications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: application.id, decision }) });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error ?? "Could not review application."); return; }
+    setMessage(data.message); await load();
   }
 
   async function changeStatus(admin: Admin) {
@@ -78,6 +92,15 @@ export default function AdminManagementPanel() {
 
       {error && <p role="alert" style={{ color: "#ff9999", padding: 12, background: "#7f1d1d30", borderRadius: 10 }}>{error}</p>}
       {message && <p role="status" style={{ color: "#8be9b6", padding: 12, background: "#14532d30", borderRadius: 10 }}>{message}</p>}
+
+      <section style={{ marginTop: 24, padding: 22, border: "1px solid #ffffff20", borderRadius: 16, background: "#17232d" }}>
+        <h2 style={{ marginTop: 0 }}>Pending registration requests ({applications.length})</h2>
+        <p style={{ color: "#9aa8b3", fontSize: 13 }}>Review each applicant before granting access. Approval creates their campus-restricted administrator account.</p>
+        {applications.length === 0 ? <p style={{ color: "#9aa8b3" }}>No pending applications.</p> : applications.map(application => <article key={application.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", padding: "16px 0", borderBottom: "1px solid #ffffff14" }}>
+          <div><strong>{application.full_name}</strong><p style={{ color: "#9aa8b3", margin: "5px 0", fontSize: 13 }}>{application.username} · {application.email}</p><p style={{ color: "#ffbd91", margin: 0, fontSize: 12 }}>{application.campus_name} · Submitted {new Date(application.created_at).toLocaleString()}</p></div>
+          <div style={{ display: "flex", gap: 8 }}><button type="button" onClick={() => void reviewApplication(application, "approve")} style={{ border: 0, borderRadius: 9, padding: "10px 13px", background: "#166534", color: "#fff", fontWeight: 800 }}>Approve</button><button type="button" onClick={() => void reviewApplication(application, "reject")} style={{ border: "1px solid #ffffff30", borderRadius: 9, padding: "10px 13px", background: "#7f1d1d50", color: "#fff", fontWeight: 800 }}>Reject</button></div>
+        </article>)}
+      </section>
 
       <section style={{ marginTop: 24, padding: 22, border: "1px solid #ffffff20", borderRadius: 16, background: "#17232d" }}>
         <h2 style={{ marginTop: 0 }}>Existing administrators</h2>
