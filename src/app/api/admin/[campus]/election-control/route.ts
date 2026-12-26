@@ -1,0 +1,27 @@
+import {NextResponse} from "next/server";
+import {getAdminSession,writeAdminAudit} from "@/lib/admin-auth";
+import {getDb} from "@/lib/db";
+export const dynamic="force-dynamic";
+export async function POST(request:Request,{params}:{params:Promise<{campus:string}>}) {
+ const {campus}=await params;const session=await getAdminSession(request);
+ if(!session)return NextResponse.json({error:"Sign in required."},{status:401});
+ if(session.role!=="super_admin"&&session.electionCampusSlug!==campus)return NextResponse.json({error:"You cannot control another campus election."},{status:403});
+ let body:unknown;try{body=await request.json()}catch{return NextResponse.json({error:"Invalid request."},{status:400})}
+ const action=(body as {action?:unknown})?.action;if(action!=="open"&&action!=="close")return NextResponse.json({error:"Invalid election action."},{status:400});
+ const sql=getDb();
+ const rows=await sql`SELECT e.id,e.status FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} ORDER BY e.created_at DESC LIMIT 1`;
+ const election=rows[0];if(!election)return NextResponse.json({error:"No election exists for this campus."},{status:404});
+ if(action==="open"){
+  if(election.status!=="draft"&&election.status!=="scheduled")return NextResponse.json({error:"Only a draft or scheduled election can be opened."},{status:409});
+  const other=await sql`SELECT 1 FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} AND e.status='open' AND e.id<>${election.id} LIMIT 1`;
+  if(other[0])return NextResponse.json({error:"Another election is already open for this campus."},{status:409});
+  const counts=await sql`SELECT (SELECT count(*) FROM positions WHERE election_id=${election.id})::int AS positions,(SELECT count(*) FROM voters WHERE election_id=${election.id})::int AS voters,(SELECT count(*) FROM candidates WHERE election_id=${election.id} AND status='approved')::int AS candidates`;
+  if(!Number(counts[0]?.positions)||!Number(counts[0]?.voters)||!Number(counts[0]?.candidates))return NextResponse.json({error:"Before opening, add at least one position, one eligible voter and one approved candidate."},{status:409});
+  await sql`UPDATE elections SET status='open',opens_at=COALESCE(opens_at,now()),updated_at=now() WHERE id=${election.id}`;
+ } else {
+  if(election.status!=="open"&&election.status!=="closed")return NextResponse.json({error:"Only an open or closed election can be published."},{status:409});
+  await sql`SELECT close_and_publish_election(${election.id}::uuid)`;
+ }
+ await writeAdminAudit(session.id,election.id,`election_${action}:${campus}`,request);
+ return NextResponse.json({success:true,status:action==="open"?"open":"published",message:action==="open"?"Voting is now open for this campus.":"Election closed and final results published."});
+}
