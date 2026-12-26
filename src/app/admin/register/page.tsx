@@ -51,7 +51,7 @@ export default function CampusAdminRegistrationPage() {
         <label style={label}>Email address<input required type="email" value={email} onChange={e => setEmail(e.target.value)} style={field} autoComplete="email" /></label>
         <label style={label}>Campus<select value={campus} onChange={e => setCampus(e.target.value)} style={field}>{campuses.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></label>
         <label style={label}>Password<input required type={showPasswords ? "text" : "password"} minLength={12} maxLength={200} value={password} onChange={e => setPassword(e.target.value)} style={field} autoComplete="new-password" /><small style={{ color: "#8d9ba7", fontWeight: 400 }}>At least 12 characters.</small></label>
-        <label style={label}>Confirm password<input required type="password" minLength={12} maxLength={200} value={confirmation} onChange={e => setConfirmation(e.target.value)} style={field} autoComplete="new-password" /></label>
+        <label style={label}>Confirm password<input required type={showPasswords ? "text" : "password"} minLength={12} maxLength={200} value={confirmation} onChange={e => setConfirmation(e.target.value)} style={field} autoComplete="new-password" /></label>
         {error && <p role="alert" style={{ color: "#ff9999", fontSize: 13 }}>{error}</p>}
         <button disabled={busy} type="submit" style={{ border: 0, borderRadius: 11, padding: 15, background: "#f47b20", color: "#101820", fontWeight: 900 }}>{busy ? "Submitting…" : "Submit for approval"}</button>
       </form>}
