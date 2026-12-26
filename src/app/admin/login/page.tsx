@@ -2,7 +2,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 export default function AdminLoginPage() {
-  const [username, setUsername] = useState(""); const [password, setPassword] = useState(""); const [error, setError] = useState(""); const [loading, setLoading] = useState(false);
+  const [username, setUsername] = useState(""); const [password, setPassword] = useState(""); const [showPassword, setShowPassword] = useState(false); const [error, setError] = useState(""); const [loading, setLoading] = useState(false);
   const [recover, setRecover] = useState(false); const [email, setEmail] = useState(""); const [recoverMessage, setRecoverMessage] = useState(""); const [recoverError, setRecoverError] = useState(""); const [recoverLoading, setRecoverLoading] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setLoading(true);
@@ -41,7 +41,7 @@ export default function AdminLoginPage() {
         <p style={{ color: "#9aa8b3", lineHeight: 1.6, marginBottom: 28 }}>Sign in using your administrator username or email address and password.</p>
         <form onSubmit={submit} style={{ display: "grid", gap: 16 }}>
           <label style={{ display: "grid", gap: 8, color: "#d8e0e5", fontSize: 13 }}>Username or email<input type="text" autoComplete="username" required minLength={3} maxLength={254} value={username} onChange={(e) => setUsername(e.target.value)} style={fieldStyle} /></label>
-          <label style={{ display: "grid", gap: 8, color: "#d8e0e5", fontSize: 13 }}>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} style={fieldStyle} /></label>
+          <label style={{ display: "grid", gap: 8, color: "#d8e0e5", fontSize: 13 }}>Password<input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} style={fieldStyle} /><span style={{ display: "flex", alignItems: "center", gap: 7, fontWeight: 400 }}><input type="checkbox" checked={showPassword} onChange={e => setShowPassword(e.target.checked)} /> Show password</span></label>
           {error ? <p role="alert" style={{ color: "#ff9b9b", fontSize: 13, margin: 0 }}>{error}</p> : null}
           <button disabled={loading} type="submit" style={buttonStyle}>{loading ? "Signing in…" : "Sign in securely"}</button>
         </form>
