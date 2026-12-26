@@ -38,9 +38,9 @@ export default function AdminLoginPage() {
           <button type="button" onClick={() => { setRecover(false); setRecoverMessage(""); setRecoverError(""); }} style={secondaryStyle}>Back to sign in</button>
         </form>
       </> : <>
-        <p style={{ color: "#9aa8b3", lineHeight: 1.6, marginBottom: 28 }}>Sign in using your administrator username and password.</p>
+        <p style={{ color: "#9aa8b3", lineHeight: 1.6, marginBottom: 28 }}>Sign in using your administrator username or email address and password.</p>
         <form onSubmit={submit} style={{ display: "grid", gap: 16 }}>
-          <label style={{ display: "grid", gap: 8, color: "#d8e0e5", fontSize: 13 }}>Username<input type="text" autoComplete="username" required minLength={3} maxLength={40} value={username} onChange={(e) => setUsername(e.target.value)} style={fieldStyle} /></label>
+          <label style={{ display: "grid", gap: 8, color: "#d8e0e5", fontSize: 13 }}>Username or email<input type="text" autoComplete="username" required minLength={3} maxLength={254} value={username} onChange={(e) => setUsername(e.target.value)} style={fieldStyle} /></label>
           <label style={{ display: "grid", gap: 8, color: "#d8e0e5", fontSize: 13 }}>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} style={fieldStyle} /></label>
           {error ? <p role="alert" style={{ color: "#ff9b9b", fontSize: 13, margin: 0 }}>{error}</p> : null}
           <button disabled={loading} type="submit" style={buttonStyle}>{loading ? "Signing in…" : "Sign in securely"}</button>
