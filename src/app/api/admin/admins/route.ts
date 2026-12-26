@@ -16,10 +16,10 @@ export async function GET(request: NextRequest) {
   const sql = getDb();
   const rows = await sql`
     SELECT a.id, a.full_name, a.username, a.email, a.is_active, a.created_at,
-      e.id AS election_id, c.slug AS campus_slug, c.name AS campus_name
+      a.election_id, c.slug AS campus_slug, c.name AS campus_name
     FROM admin_users a
     LEFT JOIN elections e ON e.id = a.election_id
-    LEFT JOIN campuses c ON c.id = e.campus_id
+    LEFT JOIN campuses c ON c.id = COALESCE(a.campus_id, e.campus_id)
     WHERE a.role = 'election_admin'
     ORDER BY c.name NULLS LAST, a.created_at DESC
   `;
@@ -53,31 +53,32 @@ export async function POST(request: NextRequest) {
   const passwordHash = await hashPassword(body.password);
   try {
     const created = await sql.begin(async (tx) => {
-      const elections = await tx`
-        SELECT e.id, c.name AS campus_name
-        FROM elections e JOIN campuses c ON c.id = e.campus_id
-        WHERE c.slug = ${campus}
-        ORDER BY e.created_at DESC LIMIT 1
-        FOR UPDATE OF e
+      const campuses = await tx`
+        SELECT id, name FROM campuses WHERE slug = ${campus} FOR UPDATE
       `;
-      if (!elections[0]) return { missingElection: true as const };
+      if (!campuses[0]) return { missingCampus: true as const };
+      const elections = await tx`
+        SELECT id FROM elections WHERE campus_id = ${campuses[0].id}
+        ORDER BY created_at DESC LIMIT 1
+      `;
+      const electionId = elections[0]?.id ?? null;
       const rows = await tx`
-        INSERT INTO admin_users (full_name, username, email, password_hash, role, election_id, is_active)
-        VALUES (${fullName}, ${username}, ${email}, ${passwordHash}, 'election_admin', ${elections[0].id}, true)
+        INSERT INTO admin_users (full_name, username, email, password_hash, role, campus_id, election_id, is_active)
+        VALUES (${fullName}, ${username}, ${email}, ${passwordHash}, 'election_admin', ${campuses[0].id}, ${electionId}, true)
         RETURNING id, full_name, username, email, is_active
       `;
       await tx`
         INSERT INTO audit_logs (admin_id, election_id, actor_type, event, target_type, target_id, metadata)
-        VALUES (${session.id}, ${elections[0].id}, 'admin', 'campus_admin_created', 'admin_user', ${rows[0].id},
+        VALUES (${session.id}, ${electionId}, 'admin', 'campus_admin_created', 'admin_user', ${rows[0].id},
           ${JSON.stringify({ username, email, campus })}::jsonb)
       `;
-      return { admin: rows[0], campusName: elections[0].campus_name };
+      return { admin: rows[0], campusName: campuses[0].name };
     });
-    if ("missingElection" in created) {
-      return NextResponse.json({ error: "Create an election for this campus before assigning its administrator." }, { status: 409 });
+    if ("missingCampus" in created) {
+      return NextResponse.json({ error: "The selected campus was not found." }, { status: 404 });
     }
     return NextResponse.json({ created: true, admin: created.admin, campusName: created.campusName,
-      message: "Campus administrator created. Share the username and temporary password with them securely." }, { status: 201 });
+      message: "Campus administrator created. They can sign in now; campus election tools become available when an election is created." }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "That username or email may already be in use. Choose different details and try again." }, { status: 409 });
   }
