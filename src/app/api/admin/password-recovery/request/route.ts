@@ -26,8 +26,8 @@ export async function POST(request: NextRequest) {
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   await sql`UPDATE admin_password_resets SET used_at = now() WHERE admin_id = ${admins[0].id} AND used_at IS NULL`;
-  await sql`INSERT INTO admin_password_resets (admin_id, token_hash, expires_at, request_ip)
-    VALUES (${admins[0].id}, ${tokenHash}, now() + interval '30 minutes', ${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null})`;
+  await sql`INSERT INTO admin_password_resets (admin_id, token_hash, expires_at)
+    VALUES (${admins[0].id}, ${tokenHash}, now() + interval '30 minutes')`;
 
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
   const resetUrl = `${baseUrl.replace(/\/$/, "")}/admin/reset-password?token=${encodeURIComponent(token)}`;
