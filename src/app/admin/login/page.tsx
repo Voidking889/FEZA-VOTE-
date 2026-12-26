@@ -46,6 +46,7 @@ export default function AdminLoginPage() {
           <button disabled={loading} type="submit" style={buttonStyle}>{loading ? "Signing in…" : "Sign in securely"}</button>
         </form>
         <button type="button" onClick={() => { setRecover(true); setError(""); }} style={{ marginTop: 18, border: 0, padding: 0, background: "transparent", color: "#ffad70", cursor: "pointer", fontWeight: 700 }}>Forgot password?</button>
+        <p style={{ color: "#9aa8b3", fontSize: 13, marginTop: 18 }}>New campus administrator? <Link href="/admin/register" style={{ color: "#ffad70", fontWeight: 800 }}>Request an account</Link></p>
       </>}
       <p style={{ color: "#71818c", fontSize: 11, lineHeight: 1.6, marginTop: 22 }}>Administrator access is monitored. Repeated failed sign-in attempts temporarily lock the account.</p>
     </section>
