@@ -41,7 +41,7 @@ function ResetPasswordForm() {
       <form onSubmit={submit} style={{ display: "grid", gap: 14 }}>
         <p style={{ color: "#9aa8b3", lineHeight: 1.6 }}>Choose a new password of at least 12 characters.</p>
         <label style={{ display: "grid", gap: 7 }}>New password<input required minLength={12} maxLength={200} type={showPasswords ? "text" : "password"} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} style={input} /></label>
-        <label style={{ display: "grid", gap: 7 }}>Confirm password<input required minLength={12} maxLength={200} type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} style={input} /></label>
+        <label style={{ display: "grid", gap: 7 }}>Confirm password<input required minLength={12} maxLength={200} type={showPasswords ? "text" : "password"} autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} style={input} /></label>
         <label style={{ display: "flex", alignItems: "center", gap: 8, color: "#c4d0d9", fontSize: 13 }}><input type="checkbox" checked={showPasswords} onChange={e => setShowPasswords(e.target.checked)} /> Show passwords</label>
         {error && <p role="alert" style={{ color: "#fca5a5" }}>{error}</p>}
         <button disabled={busy} type="submit" style={{ padding: 14, border: 0, borderRadius: 10, background: "#f47b20", color: "#101820", fontWeight: 900 }}>{busy ? "Updating…" : "Update password"}</button>
