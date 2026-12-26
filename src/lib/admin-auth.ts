@@ -13,7 +13,7 @@ export function readCookie(request: Request, name: string) { const header = requ
 export async function getAdminSession(request: Request): Promise<AdminSession | null> {
   const token = readCookie(request, ADMIN_SESSION_COOKIE); if (!token) return null;
   const sql = getDb();
-  const rows = await sql<AdminSession[]>`SELECT a.id, a.email, a.role, a.election_id AS "electionId", c.slug AS "electionCampusSlug" FROM admin_sessions s JOIN admin_users a ON a.id = s.admin_id LEFT JOIN elections e ON e.id = a.election_id LEFT JOIN campuses c ON c.id = e.campus_id WHERE s.token_hash = ${hashSessionToken(token)} AND s.revoked_at IS NULL AND s.expires_at > now() AND a.is_active = true LIMIT 1`;
+  const rows = await sql<AdminSession[]>`SELECT a.id, a.email, a.role, a.election_id AS "electionId", c.slug AS "electionCampusSlug" FROM admin_sessions s JOIN admin_users a ON a.id = s.admin_id LEFT JOIN elections e ON e.id = a.election_id LEFT JOIN campuses c ON c.id = COALESCE(a.campus_id, e.campus_id) WHERE s.token_hash = ${hashSessionToken(token)} AND s.revoked_at IS NULL AND s.expires_at > now() AND a.is_active = true LIMIT 1`;
   return rows[0] ?? null;
 }
 export async function writeAdminAudit(adminId: string, electionId: string | null, event: string, request: Request) {
