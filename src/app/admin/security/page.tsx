@@ -39,12 +39,12 @@ export default function AdminSecurityPage() {
     <div style={{ maxWidth: 650, margin: "35px auto" }}>
       <Link href="/admin" style={{ color: "#ffad70", textDecoration: "none", fontWeight: 800 }}>← Back to dashboard</Link>
       <section style={{ marginTop: 24, padding: 28, border: "1px solid #ffffff20", borderRadius: 18, background: "#17232d" }}>
-        <p style={{ color: "#ffad70", fontSize: 12, fontWeight: 900, letterSpacing: ".15em" }}>SUPER ADMIN · SECURITY</p>
+        <p style={{ color: "#ffad70", fontSize: 12, fontWeight: 900, letterSpacing: ".15em" }}>ADMINISTRATOR · SECURITY</p>
         <h1 style={{ fontSize: 32, margin: "8px 0" }}>Change password</h1>
-        <p style={{ color: "#9aa8b3", lineHeight: 1.6 }}>Update the password for the reserved Super Admin account. Campus administrator accounts cannot use this page.</p>
+        <p style={{ color: "#9aa8b3", lineHeight: 1.6 }}>Change your own administrator password whenever needed. Your current password is required to confirm the change, and all active sessions will be signed out.</p>
         <form onSubmit={submit} style={{ display: "grid", gap: 18, marginTop: 25 }}>
           <div><label style={label} htmlFor="currentPassword">Current password</label><input id="currentPassword" type={showPasswords ? "text" : "password"} autoComplete="current-password" required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} style={field} /></div>
-          <div><label style={label} htmlFor="newPassword">New password</label><input id="newPassword" type={showPasswords ? "text" : "password"} autoComplete="new-password" minLength={12} maxLength={200} required value={newPassword} onChange={e => setNewPassword(e.target.value)} style={field} /><small style={{ color: "#9aa8b3" }}>Use at least 12 characters.</small></div>
+          <div><label style={label} htmlFor="newPassword">New password</label><input id="newPassword" type={showPasswords ? "text" : "password"} autoComplete="new-password" minLength={12} maxLength={200} required value={newPassword} onChange={e => setNewPassword(e.target.value)} style={field} /><small style={{ color: "#9aa8b3" }}>Use at least 12 characters. Choose a unique password and do not share it.</small></div>
           <div><label style={label} htmlFor="confirmPassword">Confirm new password</label><input id="confirmPassword" type={showPasswords ? "text" : "password"} autoComplete="new-password" minLength={12} maxLength={200} required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} style={field} /></div>
           <label style={{ display: "flex", alignItems: "center", gap: 9, color: "#b8c4cd", fontSize: 13 }}><input type="checkbox" checked={showPasswords} onChange={e => setShowPasswords(e.target.checked)} /> Show passwords</label>
           {error && <p role="alert" style={{ color: "#ff8d8d", margin: 0 }}>{error}</p>}
