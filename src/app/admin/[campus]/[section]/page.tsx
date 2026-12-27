@@ -6,13 +6,14 @@ import {getDb} from "@/lib/db";
 import TokenAdminPanel from "../tokens/token-admin-panel";
 import CandidateReviewPanel from "./candidate-review-panel";
 import ElectionControlPanel from "./election-control-panel";
+import RegistrationControlPanel from "./registration-control-panel";
 export const dynamic="force-dynamic";
 const campuses:Record<string,string>={"feza-boys":"Feza Boys","feza-girls":"Feza Girls","feza-primary":"Feza Primary"};
 const sections:Record<string,string>={settings:"Election settings",positions:"Positions",candidates:"Candidates",voters:"Voters",tokens:"Voting tokens",control:"Election control",results:"Results",audit:"Audit log"};
 export default async function AdminSectionPage({params}:{params:Promise<{campus:string;section:string}>}) {
  const {campus,section}=await params;if(!campuses[campus]||!sections[section])notFound();
  const h=await headers();const session=await getAdminSession(new Request("https://feza-vote.internal/admin",{headers:h}));if(!session)redirect("/admin/login");if(session.role!=="super_admin"&&session.electionCampusSlug!==campus)notFound();
- const sql=getDb();const er=await sql`SELECT e.id,e.name,e.status,e.opens_at,e.closes_at,e.results_visibility FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} ORDER BY e.created_at DESC LIMIT 1`;const election=er[0];if(!election)return <main style={main}><Link href={`/admin/${campus}`}>← Campus dashboard</Link><h1>{sections[section]}</h1><p>No election exists for this campus yet. Create an election before managing this section.</p></main>;
+ const sql=getDb();const er=await sql`SELECT e.id,e.name,e.status,e.opens_at,e.closes_at,e.registration_opens_at,e.registration_closes_at,e.results_visibility FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} ORDER BY e.created_at DESC LIMIT 1`;const election=er[0];if(!election)return <main style={main}><Link href={`/admin/${campus}`}>← Campus dashboard</Link><h1>{sections[section]}</h1><p>No election exists for this campus yet. Create an election before managing this section.</p></main>;
  let rows:readonly unknown[]=[];
  if(section==="positions")rows=await sql`SELECT p.title,p.display_order,p.max_selections,p.allow_abstain,(SELECT count(*) FROM candidates c WHERE c.position_id=p.id AND c.status='approved') AS approved_candidates FROM positions p WHERE p.election_id=${election.id} ORDER BY p.display_order,p.title`;
  if(section==="candidates")rows=await sql`SELECT id,full_name,student_id,status,slogan,submitted_at FROM candidates WHERE election_id=${election.id} ORDER BY submitted_at DESC LIMIT 100`;
@@ -22,7 +23,7 @@ export default async function AdminSectionPage({params}:{params:Promise<{campus:
  return <main style={main}><div style={{maxWidth:1000,margin:"auto"}}><Link href={`/admin/${campus}`} style={{color:"#ff9a50"}}>← {campuses[campus]} dashboard</Link><p style={eyebrow}>{campuses[campus].toUpperCase()}</p><h1 style={{fontSize:38}}>{sections[section]}</h1><p style={{color:"#9aa8b3"}}>{election.name} · {String(election.status).replace("_"," ")}</p>
  {section==="settings"?<Panel><p>Election: <b>{election.name}</b></p><p>Status: {String(election.status)}</p><p>Opens: {election.opens_at?new Date(election.opens_at).toLocaleString():"Not scheduled"}</p><p>Closes: {election.closes_at?new Date(election.closes_at).toLocaleString():"Not scheduled"}</p><p>Public results visibility: {String(election.results_visibility)}</p><small>Editing controls will be enabled after the settings API is implemented and verified.</small></Panel>:null}
  {section==="tokens"?<TokenAdminPanel campus={campus}/>:null}
- {section==="control"?<ElectionControlPanel campus={campus} status={String(election.status)} role={session.role}/>:null}
+ {section==="control"?<><ElectionControlPanel campus={campus} status={String(election.status)} role={session.role}/><RegistrationControlPanel campus={campus} role={session.role} opensAt={election.registration_opens_at?new Date(election.registration_opens_at).toISOString():null} closesAt={election.registration_closes_at?new Date(election.registration_closes_at).toISOString():null}/></>:null}
  {section==="positions"?<Rows rows={rows} fields={["title","display_order","max_selections","allow_abstain","approved_candidates"]}/>:null}
  {section==="candidates"?<CandidateReviewPanel campus={campus} candidates={rows as {id:string;full_name:string;student_id:string;status:string;slogan:string|null;submitted_at:string}[]}/>:null}
  {section==="voters"?<Rows rows={rows} fields={["total","voted","locked"]}/>:null}
