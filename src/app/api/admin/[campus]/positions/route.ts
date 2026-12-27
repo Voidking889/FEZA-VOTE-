@@ -1,18 +1,18 @@
 import {NextResponse} from "next/server";
-import {getAdminSession,writeAdminAudit} from "@/lib/admin-auth";
+import {getAdminSession,writeAdminAudit,type AdminSession} from "@/lib/admin-auth";
 import {getDb} from "@/lib/db";
 
 export const dynamic="force-dynamic";
 
 const campuses=["feza-boys","feza-girls","feza-primary"];
 
-async function authorize(request:Request,campus:string) {
-  if(!campuses.includes(campus))return {error:NextResponse.json({error:"Unknown campus."},{status:404})};
+async function authorize(request:Request,campus:string):Promise<{session:AdminSession|null;error:NextResponse|null}> {
+  if(!campuses.includes(campus))return {session:null,error:NextResponse.json({error:"Unknown campus."},{status:404})};
   const session=await getAdminSession(request);
-  if(!session)return {error:NextResponse.json({error:"Sign in required."},{status:401})};
+  if(!session)return {session:null,error:NextResponse.json({error:"Sign in required."},{status:401})};
   if(session.role!=="super_admin"&&session.electionCampusSlug!==campus)
-    return {error:NextResponse.json({error:"You cannot manage another campus."},{status:403})};
-  return {session};
+    return {session:null,error:NextResponse.json({error:"You cannot manage another campus."},{status:403})};
+  return {session,error:null};
 }
 
 export async function POST(request:Request,{params}:{params:Promise<{campus:string}>}) {
