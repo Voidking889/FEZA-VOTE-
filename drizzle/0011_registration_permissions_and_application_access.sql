@@ -15,6 +15,6 @@ CREATE TABLE election_registration_requests (
 );
 
 CREATE UNIQUE INDEX election_registration_requests_one_pending_per_action
-  ON election_registration_requests(election_id, action) WHERE status = 'pending';
+  ON election_registration_requests(election_id) WHERE status = 'pending';
 CREATE INDEX election_registration_requests_review_queue
   ON election_registration_requests(status, created_at DESC);
