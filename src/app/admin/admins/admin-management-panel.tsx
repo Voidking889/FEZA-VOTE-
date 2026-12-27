@@ -61,6 +61,20 @@ export default function AdminManagementPanel() {
     setMessage(data.message); await load();
   }
 
+  async function deleteAdmin(admin: Admin) {
+    const confirmed = window.confirm(`Permanently delete ${admin.full_name || admin.username} (${admin.email})? This cannot be undone. Their campus and election data will remain.`);
+    if (!confirmed) return;
+    setError(""); setMessage(""); setBusy(true);
+    try {
+      const response = await fetch(`/api/admin/admins/${admin.id}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) { setError(data.error ?? "Could not permanently delete administrator."); return; }
+      setMessage(data.message ?? "Campus administrator permanently deleted.");
+      await load();
+    } catch { setError("Network error. Please try again."); }
+    finally { setBusy(false); }
+  }
+
   async function changeStatus(admin: Admin) {
     setError(""); setMessage("");
     const response = await fetch(`/api/admin/admins/${admin.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" },
@@ -106,10 +120,13 @@ export default function AdminManagementPanel() {
         <h2 style={{ marginTop: 0 }}>Existing administrators</h2>
         {admins.length === 0 ? <p style={{ color: "#9aa8b3" }}>No campus administrators have been created yet.</p> : admins.map(admin => <article key={admin.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", padding: "16px 0", borderBottom: "1px solid #ffffff14" }}>
           <div><strong>{admin.full_name || admin.username}</strong><p style={{ color: "#9aa8b3", margin: "5px 0", fontSize: 13 }}>{admin.username} · {admin.email}</p><p style={{ color: "#ffbd91", margin: 0, fontSize: 12 }}>{admin.campus_name || "No campus assigned"} · {admin.is_active ? "Active" : "Disabled"}</p></div>
-          <button type="button" onClick={() => void changeStatus(admin)} style={{ border: "1px solid #ffffff30", borderRadius: 9, padding: "10px 13px", background: admin.is_active ? "#7f1d1d40" : "#14532d50", color: "#fff", fontWeight: 800 }}>{admin.is_active ? "Revoke access" : "Restore access"}</button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" onClick={() => void changeStatus(admin)} style={{ border: "1px solid #ffffff30", borderRadius: 9, padding: "10px 13px", background: admin.is_active ? "#7f1d1d40" : "#14532d50", color: "#fff", fontWeight: 800 }}>{admin.is_active ? "Revoke access" : "Restore access"}</button>
+            <button type="button" disabled={busy} onClick={() => void deleteAdmin(admin)} style={{ border: "1px solid #ef444477", borderRadius: 9, padding: "10px 13px", background: "#991b1b", color: "#fff", fontWeight: 900 }}>Delete permanently</button>
+          </div>
         </article>)}
       </section>
-      <p style={{ color: "#7d8b96", fontSize: 12, marginTop: 18 }}>Revoking access also ends that administrator&apos;s active sessions. The Super Admin account cannot be changed here.</p>
+      <p style={{ color: "#7d8b96", fontSize: 12, marginTop: 18 }}>Revoking access ends active sessions. Permanent deletion removes the campus admin account and login access while preserving campus, election, voter and ballot data. The Super Admin account cannot be deleted here.</p>
     </div>
   </main>;
 }
