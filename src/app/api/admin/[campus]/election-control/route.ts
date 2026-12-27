@@ -19,6 +19,15 @@ export async function POST(request:Request,{params}:{params:Promise<{campus:stri
   if(!Number(counts[0]?.positions)||!Number(counts[0]?.voters)||!Number(counts[0]?.candidates))return NextResponse.json({error:"Before opening, add at least one position, one eligible voter and one approved candidate."},{status:409});
   await sql`UPDATE elections SET status='open',opens_at=COALESCE(opens_at,now()),updated_at=now() WHERE id=${election.id}`;
  } else {
+  if(session.role!=="super_admin"){
+   if(election.status!=="open")return NextResponse.json({error:"You can request closure only while your campus election is open."},{status:409});
+   const noteValue=(body as {note?:unknown})?.note;
+   const note=typeof noteValue==="string"?noteValue.trim().slice(0,500):null;
+   const created=await sql`INSERT INTO election_close_requests(election_id,requested_by,request_note) VALUES(${election.id},${session.id},${note||null}) ON CONFLICT (election_id) WHERE status='pending' DO NOTHING RETURNING id`;
+   if(!created[0])return NextResponse.json({success:true,status:"open",requestPending:true,message:"A closure permission request is already pending. The election remains open until Super Admin decides."});
+   await writeAdminAudit(session.id,election.id,`election_close_requested:${campus}`,request);
+   return NextResponse.json({success:true,status:"open",requestPending:true,message:"Closure permission requested. The election remains open until Super Admin approves."},{status:202});
+  }
   if(election.status!=="open"&&election.status!=="closed")return NextResponse.json({error:"Only an open or closed election can be published."},{status:409});
   await sql`SELECT close_and_publish_election(${election.id}::uuid)`;
  }
