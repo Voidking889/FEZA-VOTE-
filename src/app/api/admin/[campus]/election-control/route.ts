@@ -15,8 +15,18 @@ export async function POST(request:Request,{params}:{params:Promise<{campus:stri
   if(election.status!=="draft"&&election.status!=="scheduled")return NextResponse.json({error:"Only a draft or scheduled election can be opened."},{status:409});
   const other=await sql`SELECT 1 FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} AND e.status='open' AND e.id<>${election.id} LIMIT 1`;
   if(other[0])return NextResponse.json({error:"Another election is already open for this campus."},{status:409});
-  const counts=await sql`SELECT (SELECT count(*) FROM positions WHERE election_id=${election.id})::int AS positions,(SELECT count(*) FROM voters WHERE election_id=${election.id})::int AS voters,(SELECT count(*) FROM candidates WHERE election_id=${election.id} AND status='approved')::int AS candidates`;
+  const registration=await sql`SELECT (registration_opens_at IS NOT NULL AND registration_opens_at<=now() AND (registration_closes_at IS NULL OR registration_closes_at>now())) AS is_open FROM elections WHERE id=${election.id}`;
+  if(registration[0]?.is_open)return NextResponse.json({error:"Close candidate registration before opening voting. Registration and voting are separate stages."},{status:409});
+  const other=await sql`SELECT 1 FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} AND e.status='open' AND e.id<>${election.id} LIMIT 1`;
+  if(other[0])return NextResponse.json({error:"Another election is already open for this campus."},{status:409});
+  const counts=await sql`SELECT (SELECT count(*) FROM positions WHERE election_id=${election.id})::int AS positions,(SELECT count(*) FROM voters WHERE election_id=${election.id})::int AS voters,(SELECT count(*) FROM candidates WHERE election_id=${election.id} AND status='approved' AND withdrawn_at IS NULL)::int AS candidates`;
   if(!Number(counts[0]?.positions)||!Number(counts[0]?.voters)||!Number(counts[0]?.candidates))return NextResponse.json({error:"Before opening, add at least one position, one eligible voter and one approved candidate."},{status:409});
+  if(session.role!=="super_admin"){
+   const created=await sql`INSERT INTO election_open_requests(election_id,requested_by) VALUES(${election.id},${session.id}) ON CONFLICT (election_id) WHERE status='pending' DO NOTHING RETURNING id`;
+   if(!created[0])return NextResponse.json({success:true,status:election.status,requestPending:true,message:"An election opening request is already pending."});
+   await writeAdminAudit(session.id,election.id,`election_open_requested:${campus}`,request);
+   return NextResponse.json({success:true,status:election.status,requestPending:true,message:"Permission to open the election requested. Voting remains closed until Super Admin approves."},{status:202});
+  }
   await sql`UPDATE elections SET status='open',opens_at=COALESCE(opens_at,now()),updated_at=now() WHERE id=${election.id}`;
  } else {
   if(session.role!=="super_admin"){
