@@ -25,7 +25,7 @@ export async function PATCH(request:Request){
    if(found[0].election_status==="published"||found[0].election_status==="cancelled"||(data.decision==="approve"&&found[0].action==="open"&&found[0].election_status==="open"))return {kind:"inactive"} as const;
    if(data.decision==="approve"){
     if(found[0].action==="open")await tx`UPDATE elections SET registration_opens_at=now(),registration_closes_at=NULL,updated_at=now() WHERE id=${found[0].election_id}`;
-    else await tx`UPDATE elections SET registration_closes_at=now(),updated_at=now() WHERE id=${found[0].election_id}`;
+    else await tx`UPDATE elections SET registration_opens_at=LEAST(COALESCE(registration_opens_at,now()),now()),registration_closes_at=now(),updated_at=now() WHERE id=${found[0].election_id}`;
    }
    await tx`UPDATE election_registration_requests SET status=${data.decision==="approve"?"approved":"rejected"},reviewed_by=${session.id},reviewed_at=now() WHERE id=${requestId}`;
    await tx`INSERT INTO audit_logs(admin_id,election_id,actor_type,event,target_type,target_id,metadata) VALUES(${session.id},${found[0].election_id},'admin',${"candidate_registration_"+found[0].action+"_request_"+data.decision},'election_registration_request',${requestId},'{}'::jsonb)`;
