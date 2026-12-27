@@ -7,7 +7,7 @@ const campuses:Record<string,string>={"feza-boys":"Feza Boys","feza-girls":"Feza
 function hashCode(code:string){return createHash("sha256").update(code).digest("hex");}
 function validCode(code:unknown):code is string{return typeof code==="string"&&/^[a-f0-9]{64}$/i.test(code);}
 function matchesCode(code:string,stored:string|null){if(!stored||!/^[a-f0-9]{64}$/i.test(stored))return false;const a=Buffer.from(hashCode(code),"hex");const b=Buffer.from(stored,"hex");return a.length===b.length&&timingSafeEqual(a,b);}
-function fields(body:unknown){const data=body as {studentId?:unknown;positionId?:unknown;slogan?:unknown;manifesto?:unknown;photoUrl?:unknown;accessCode?:unknown};const studentId=typeof data.studentId==="string"?data.studentId.trim().toUpperCase():"";const positionId=typeof data.positionId==="string"?data.positionId:"";const slogan=typeof data.slogan==="string"?data.slogan.trim():"";const manifesto=typeof data.manifesto==="string"?data.manifesto.trim():"";const photoUrl=typeof data.photoUrl==="string"?data.photoUrl.trim():"";if(!/^[A-Z0-9/-]{3,40}$/.test(studentId)||!/^[0-9a-f-]{36}$/i.test(positionId)||slogan.length>100||manifesto.length<30||manifesto.length>3000||(photoUrl&&(!/^https:\/\//i.test(photoUrl)||photoUrl.length>1000)))return null;return {studentId,positionId,slogan,manifesto,photoUrl,accessCode:data.accessCode};}
+function fields(body:unknown){if(!body||typeof body!=="object")return null;const data=body as {studentId?:unknown;positionId?:unknown;slogan?:unknown;manifesto?:unknown;photoUrl?:unknown;accessCode?:unknown};const studentId=typeof data.studentId==="string"?data.studentId.trim().toUpperCase():"";const positionId=typeof data.positionId==="string"?data.positionId:"";const slogan=typeof data.slogan==="string"?data.slogan.trim():"";const manifesto=typeof data.manifesto==="string"?data.manifesto.trim():"";const photoUrl=typeof data.photoUrl==="string"?data.photoUrl.trim():"";if(!/^[A-Z0-9/-]{3,40}$/.test(studentId)||!/^[0-9a-f-]{36}$/i.test(positionId)||slogan.length>100||manifesto.length<30||manifesto.length>3000||(photoUrl&&(!/^https:\/\//i.test(photoUrl)||photoUrl.length>1000)))return null;return {studentId,positionId,slogan,manifesto,photoUrl,accessCode:data.accessCode};}
 
 export async function POST(request:Request,{params}:{params:Promise<{campus:string}>}){
  const {campus}=await params;if(!campuses[campus])return NextResponse.json({error:"Campus not found."},{status:404});
@@ -61,7 +61,7 @@ export async function PUT(request:Request,{params}:{params:Promise<{campus:strin
 export async function DELETE(request:Request,{params}:{params:Promise<{campus:string}>}){
  const {campus}=await params;if(!campuses[campus])return NextResponse.json({error:"Campus not found."},{status:404});
  let body:unknown;try{body=await request.json()}catch{return NextResponse.json({error:"Invalid request."},{status:400})}
- const data=body as {studentId?:unknown;accessCode?:unknown};const studentId=typeof data.studentId==="string"?data.studentId.trim().toUpperCase():"";
+ if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid request."},{status:400});const data=body as {studentId?:unknown;accessCode?:unknown};const studentId=typeof data.studentId==="string"?data.studentId.trim().toUpperCase():"";
  const accessCode=data.accessCode;if(!/^[A-Z0-9/-]{3,40}$/.test(studentId)||!validCode(accessCode))return NextResponse.json({error:"Enter your Student ID and private application access code."},{status:400});
  const sql=getDb();
  try{
