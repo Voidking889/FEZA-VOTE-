@@ -14,7 +14,7 @@ CREATE TABLE election_registration_requests (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE UNIQUE INDEX election_registration_requests_one_pending_per_action
+CREATE UNIQUE INDEX election_registration_requests_one_pending_per_election
   ON election_registration_requests(election_id) WHERE status = 'pending';
 CREATE INDEX election_registration_requests_review_queue
   ON election_registration_requests(status, created_at DESC);
