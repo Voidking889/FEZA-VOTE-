@@ -14,7 +14,7 @@ export async function POST(request:Request,{params}:{params:Promise<{campus:stri
  const sql=getDb();
  const rows=await sql`SELECT e.id,e.status,e.registration_opens_at,e.registration_closes_at FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} ORDER BY e.created_at DESC LIMIT 1`;
  const election=rows[0];if(!election)return NextResponse.json({error:"No election exists for this campus."},{status:404});
- if(election.status==="published"||election.status==="cancelled")return NextResponse.json({error:"Registration cannot be changed for a published or cancelled election."},{status:409});
+ if(election.status==="published"||election.status==="cancelled"||(action==="open"&&election.status==="open"))return NextResponse.json({error:"Registration cannot be opened for a published, cancelled or already-open election. Close registration before opening voting."},{status:409});
  if(session.role!=="super_admin"){
   const created=await sql`INSERT INTO election_registration_requests(election_id,requested_by,action) VALUES(${election.id},${session.id},${action}) ON CONFLICT (election_id,action) WHERE status='pending' DO NOTHING RETURNING id`;
   if(!created[0])return NextResponse.json({success:true,requestPending:true,message:`A request to ${action} candidate registration is already pending.`});
