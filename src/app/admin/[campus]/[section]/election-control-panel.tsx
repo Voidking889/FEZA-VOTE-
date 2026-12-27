@@ -3,7 +3,7 @@ import {useState} from "react";
 export default function ElectionControlPanel({campus,status,role}:{campus:string;status:string;role:"super_admin"|"election_admin"}) {
  const [current,setCurrent]=useState(status);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");const [pendingAction,setPendingAction]=useState<"open"|"close"|null>(null);
  async function act(action:"open"|"close") {
-  const warning=action==="close"?(role==="super_admin"?"Closing will publish final results and cannot be undone. Continue?":"Send a closure permission request to Super Admin? Voting will remain open until approval."):"Open voting for this campus now?";
+  const warning=action==="close"?(role==="super_admin"?"Closing will publish final results and cannot be undone. Continue?":"Send a closure permission request to Super Admin? Voting will remain open until approval."):(role==="super_admin"?"Open voting for this campus now?":"Request Super Admin permission to open voting?");
   if(!window.confirm(warning))return;
   setBusy(true);setMessage("");
   try{const res=await fetch(`/api/admin/${campus}/election-control`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action})});const data=await res.json();if(!res.ok)throw new Error(data.error??"Action failed.");setCurrent(data.status);setMessage(data.message);if(data.requestPending)setPendingAction(action);}
