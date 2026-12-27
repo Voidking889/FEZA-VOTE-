@@ -13,8 +13,6 @@ export async function POST(request:Request,{params}:{params:Promise<{campus:stri
  const election=rows[0];if(!election)return NextResponse.json({error:"No election exists for this campus."},{status:404});
  if(action==="open"){
   if(election.status!=="draft"&&election.status!=="scheduled")return NextResponse.json({error:"Only a draft or scheduled election can be opened."},{status:409});
-  const other=await sql`SELECT 1 FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} AND e.status='open' AND e.id<>${election.id} LIMIT 1`;
-  if(other[0])return NextResponse.json({error:"Another election is already open for this campus."},{status:409});
   const registration=await sql`SELECT (registration_opens_at IS NOT NULL AND registration_opens_at<=now() AND (registration_closes_at IS NULL OR registration_closes_at>now())) AS is_open FROM elections WHERE id=${election.id}`;
   if(registration[0]?.is_open)return NextResponse.json({error:"Close candidate registration before opening voting. Registration and voting are separate stages."},{status:409});
   const other=await sql`SELECT 1 FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} AND e.status='open' AND e.id<>${election.id} LIMIT 1`;
