@@ -22,7 +22,7 @@ export async function PATCH(request:Request){
   const result=await sql.begin(async tx=>{
    const found=await tx`SELECT r.id,r.election_id,r.action,e.status AS election_status FROM election_registration_requests r JOIN elections e ON e.id=r.election_id WHERE r.id=${requestId} AND r.status='pending' FOR UPDATE OF r,e`;
    if(!found[0])return {kind:"missing"} as const;
-   if(found[0].election_status==="published"||found[0].election_status==="cancelled")return {kind:"inactive"} as const;
+   if(found[0].election_status==="published"||found[0].election_status==="cancelled"||(data.decision==="approve"&&found[0].action==="open"&&found[0].election_status==="open"))return {kind:"inactive"} as const;
    if(data.decision==="approve"){
     if(found[0].action==="open")await tx`UPDATE elections SET registration_opens_at=now(),registration_closes_at=NULL,updated_at=now() WHERE id=${found[0].election_id}`;
     else await tx`UPDATE elections SET registration_closes_at=now(),updated_at=now() WHERE id=${found[0].election_id}`;
