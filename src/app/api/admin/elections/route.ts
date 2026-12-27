@@ -11,8 +11,9 @@ export async function POST(request:NextRequest){
  try{body=await request.json()}catch{return NextResponse.json({error:"Invalid request."},{status:400})}
  const campus=typeof body.campus==="string"?body.campus:"";
  const name=typeof body.name==="string"?body.name.trim().replace(/\s+/g," "):"";
- const visibility=body.resultsVisibility;
- if(!allowed.includes(campus as typeof allowed[number])||name.length<3||name.length>120||!["hidden","turnout_only","live","after_close"].includes(String(visibility)))
+ const visibilityOptions=["hidden","turnout_only","live","after_close"] as const;
+ const visibility=visibilityOptions.find(option=>option===body.resultsVisibility);
+ if(!allowed.includes(campus as typeof allowed[number])||name.length<3||name.length>120||!visibility)
   return NextResponse.json({error:"Enter an election name, campus and valid results visibility."},{status:400});
  const sql=getDb();
  try{
