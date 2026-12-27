@@ -24,7 +24,7 @@ export async function POST(request:Request,{params}:{params:Promise<{campus:stri
  if(action==="open"){
   await sql`UPDATE elections SET registration_opens_at=now(),registration_closes_at=NULL,updated_at=now() WHERE id=${election.id}`;
  }else{
-  await sql`UPDATE elections SET registration_closes_at=now(),updated_at=now() WHERE id=${election.id}`;
+  await sql`UPDATE elections SET registration_opens_at=LEAST(COALESCE(registration_opens_at,now()),now()),registration_closes_at=now(),updated_at=now() WHERE id=${election.id}`;
  }
  await writeAdminAudit(session.id,election.id,`candidate_registration_${action}d:${campus}`,request);
  return NextResponse.json({success:true,registrationOpen:action==="open",message:action==="open"?"Candidate registration is now open.":"Candidate registration is now closed."});
