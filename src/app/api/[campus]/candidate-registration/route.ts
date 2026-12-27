@@ -62,7 +62,7 @@ export async function DELETE(request:Request,{params}:{params:Promise<{campus:st
  const {campus}=await params;if(!campuses[campus])return NextResponse.json({error:"Campus not found."},{status:404});
  let body:unknown;try{body=await request.json()}catch{return NextResponse.json({error:"Invalid request."},{status:400})}
  const data=body as {studentId?:unknown;accessCode?:unknown};const studentId=typeof data.studentId==="string"?data.studentId.trim().toUpperCase():"";
- if(!/^[A-Z0-9/-]{3,40}$/.test(studentId)||!validCode(data.accessCode))return NextResponse.json({error:"Enter your Student ID and private application access code."},{status:400});
+ const accessCode=data.accessCode;if(!/^[A-Z0-9/-]{3,40}$/.test(studentId)||!validCode(accessCode))return NextResponse.json({error:"Enter your Student ID and private application access code."},{status:400});
  const sql=getDb();
  try{
   const result=await sql.begin(async tx=>{
