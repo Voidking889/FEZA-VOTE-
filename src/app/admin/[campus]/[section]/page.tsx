@@ -22,7 +22,7 @@ export default async function AdminSectionPage({params}:{params:Promise<{campus:
  return <main style={main}><div style={{maxWidth:1000,margin:"auto"}}><Link href={`/admin/${campus}`} style={{color:"#ff9a50"}}>← {campuses[campus]} dashboard</Link><p style={eyebrow}>{campuses[campus].toUpperCase()}</p><h1 style={{fontSize:38}}>{sections[section]}</h1><p style={{color:"#9aa8b3"}}>{election.name} · {String(election.status).replace("_"," ")}</p>
  {section==="settings"?<Panel><p>Election: <b>{election.name}</b></p><p>Status: {String(election.status)}</p><p>Opens: {election.opens_at?new Date(election.opens_at).toLocaleString():"Not scheduled"}</p><p>Closes: {election.closes_at?new Date(election.closes_at).toLocaleString():"Not scheduled"}</p><p>Public results visibility: {String(election.results_visibility)}</p><small>Editing controls will be enabled after the settings API is implemented and verified.</small></Panel>:null}
  {section==="tokens"?<TokenAdminPanel campus={campus}/>:null}
- {section==="control"?<ElectionControlPanel campus={campus} status={String(election.status)}/>:null}
+ {section==="control"?<ElectionControlPanel campus={campus} status={String(election.status)} role={session.role}/>:null}
  {section==="positions"?<Rows rows={rows} fields={["title","display_order","max_selections","allow_abstain","approved_candidates"]}/>:null}
  {section==="candidates"?<CandidateReviewPanel campus={campus} candidates={rows as {id:string;full_name:string;student_id:string;status:string;slogan:string|null;submitted_at:string}[]}/>:null}
  {section==="voters"?<Rows rows={rows} fields={["total","voted","locked"]}/>:null}
