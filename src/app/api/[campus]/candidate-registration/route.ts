@@ -47,10 +47,10 @@ export async function PUT(request:Request,{params}:{params:Promise<{campus:strin
   const result=await sql.begin(async tx=>{
    const elections=await tx`SELECT e.id,e.status,e.registration_opens_at,e.registration_closes_at FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} ORDER BY e.created_at DESC LIMIT 1 FOR UPDATE`;
    const election=elections[0];if(!election||!((await tx`SELECT (${election.registration_opens_at}::timestamptz IS NULL OR ${election.registration_opens_at}<=now()) AND (${election.registration_closes_at}::timestamptz IS NULL OR ${election.registration_closes_at}>now()) AS allowed`)[0]?.allowed && (election.status==="draft"||election.status==="scheduled")))return {error:"Candidate registration is closed. Applications can no longer be edited."};
-   const position=await tx`SELECT id FROM positions WHERE id=${data.positionId} AND election_id=${election.id} LIMIT 1`;if(!position[0])return {error:"Choose a valid position."};
+   const position=await tx`SELECT id FROM positions WHERE id=${data.positionId} AND election_id=${election.id} AND lower(trim(title)) IN ('president','vice president') LIMIT 1`;if(!position[0])return {error:"Choose a valid position."};
    const found=await tx`SELECT id,application_access_hash,withdrawn_at FROM candidates WHERE election_id=${election.id} AND student_id=(SELECT student_id FROM voters WHERE election_id=${election.id} AND upper(student_id)=${data.studentId} LIMIT 1) FOR UPDATE`;
    if(!found[0]||found[0].withdrawn_at||!matchesCode(accessCode,found[0].application_access_hash))return {error:"Application not found or the access code is incorrect."};
-   await tx`UPDATE candidates SET position_id=${data.positionId},photo_url=${data.photoUrl||null},slogan=${data.slogan||null},manifesto=${data.manifesto},status='pending',reviewed_by=NULL,reviewed_at=NULL,rejection_reason=NULL,submitted_at=now() WHERE id=${found[0].id}`;
+   await tx`UPDATE candidates SET position_id=${data.positionId},photo_url=COALESCE(${data.photoUrl||null},photo_url),slogan=${data.slogan||null},manifesto=${data.manifesto},status='pending',reviewed_by=NULL,reviewed_at=NULL,rejection_reason=NULL,submitted_at=now() WHERE id=${found[0].id}`;
    return {success:true};
   });
   if("error" in result)return NextResponse.json({error:result.error},{status:409});
