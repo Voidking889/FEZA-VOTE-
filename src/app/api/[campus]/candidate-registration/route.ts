@@ -21,13 +21,13 @@ export async function POST(request:Request,{params}:{params:Promise<{campus:stri
    if((election.status!=="draft"&&election.status!=="scheduled")||!(await tx`SELECT (${election.registration_opens_at}::timestamptz IS NULL OR ${election.registration_opens_at}::timestamptz<=now()) AND (${election.registration_closes_at}::timestamptz IS NULL OR ${election.registration_closes_at}::timestamptz>now()) AS allowed`)[0]?.allowed)return {error:"Candidate registration is not currently open."};
    const voter=await tx`SELECT student_id,full_name FROM voters WHERE election_id=${election.id} AND upper(student_id)=${data.studentId} LIMIT 1`;
    if(!voter[0])return {error:"Your Student ID is not on this campus election's eligible voter list. Contact your campus administrator."};
-   const position=await tx`SELECT id FROM positions WHERE id=${data.positionId} AND election_id=${election.id} LIMIT 1`;
+   const position=await tx`SELECT id FROM positions WHERE id=${data.positionId} AND election_id=${election.id} AND lower(trim(title)) IN ('president','vice president') LIMIT 1`;
    if(!position[0])return {error:"Please select a valid position for your campus election."};
    const existing=await tx`SELECT id,application_access_hash,withdrawn_at FROM candidates WHERE election_id=${election.id} AND student_id=${voter[0].student_id} FOR UPDATE`;
    if(existing[0]){
     if(!existing[0].withdrawn_at)return {error:"You already have an active application for this election. Use your application access code to edit or withdraw it."};
     if(!validCode(previousAccessCode)||!matchesCode(previousAccessCode,existing[0].application_access_hash))return {error:"Enter the private application access code from your previous application to submit again."};
-    await tx`UPDATE candidates SET position_id=${data.positionId},photo_url=${data.photoUrl||null},slogan=${data.slogan||null},manifesto=${data.manifesto},status='pending',withdrawn_at=NULL,reviewed_by=NULL,reviewed_at=NULL,rejection_reason=NULL,application_access_hash=${hashCode(accessCode)},submitted_at=now() WHERE id=${existing[0].id}`;
+    await tx`UPDATE candidates SET position_id=${data.positionId},photo_url=COALESCE(${data.photoUrl||null},photo_url),slogan=${data.slogan||null},manifesto=${data.manifesto},status='pending',withdrawn_at=NULL,reviewed_by=NULL,reviewed_at=NULL,rejection_reason=NULL,application_access_hash=${hashCode(accessCode)},submitted_at=now() WHERE id=${existing[0].id}`;
     return {success:true,accessCode,resubmitted:true};
    }
    await tx`INSERT INTO candidates(election_id,student_id,position_id,full_name,photo_url,slogan,manifesto,status,application_access_hash) VALUES(${election.id},${voter[0].student_id},${data.positionId},${voter[0].full_name},${data.photoUrl||null},${data.slogan||null},${data.manifesto},'pending',${hashCode(accessCode)})`;
