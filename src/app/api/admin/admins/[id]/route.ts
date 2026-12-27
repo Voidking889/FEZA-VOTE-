@@ -36,3 +36,25 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!rows.length) return NextResponse.json({ error: "Campus administrator not found." }, { status: 404 });
   return NextResponse.json({ updated: true, message: isActive ? "Campus administrator access restored." : "Access revoked and active sessions ended." });
 }
+
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getAdminSession(request);
+  if (!session || session.role !== "super_admin") {
+    return NextResponse.json({ error: "Super Admin access required." }, { status: 403 });
+  }
+  const { id } = await params;
+  const sql = getDb();
+  const deleted = await sql.begin(async (tx) => {
+    const admins = await tx`SELECT id, username, email, election_id, campus_id FROM admin_users WHERE id = ${id} AND role = 'election_admin' FOR UPDATE`;
+    if (!admins[0]) return null;
+    await tx`
+      INSERT INTO audit_logs (admin_id, election_id, actor_type, event, target_type, target_id, metadata)
+      VALUES (${session.id}, ${admins[0].election_id}, 'admin', 'campus_admin_permanently_deleted',
+        'admin_user', ${id}, ${JSON.stringify({ username: admins[0].username, email: admins[0].email, campusId: admins[0].campus_id })}::jsonb)
+    `;
+    await tx`DELETE FROM admin_users WHERE id = ${id} AND role = 'election_admin'`;
+    return admins[0];
+  });
+  if (!deleted) return NextResponse.json({ error: "Campus administrator not found. The Super Admin account cannot be deleted here." }, { status: 404 });
+  return NextResponse.json({ deleted: true, message: `Campus administrator ${deleted.username} was permanently deleted. Campus and election data were preserved.` });
+}
