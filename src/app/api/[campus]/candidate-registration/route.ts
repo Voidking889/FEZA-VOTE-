@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import type { TransactionSql } from "postgres";
 import {createHash,randomBytes,timingSafeEqual} from "node:crypto";
 import {getDb} from "@/lib/db";
 export const runtime="nodejs";
@@ -8,8 +9,9 @@ function hashCode(code:string){return createHash("sha256").update(code).digest("
 function validCode(code:unknown):code is string{return typeof code==="string"&&/^[a-f0-9]{64}$/i.test(code);}
 function matchesCode(code:string,stored:string|null){if(!stored||!/^[a-f0-9]{64}$/i.test(stored))return false;const a=Buffer.from(hashCode(code),"hex");const b=Buffer.from(stored,"hex");return a.length===b.length&&timingSafeEqual(a,b);}
 function fields(body:unknown){if(!body||typeof body!=="object")return null;const d=body as {studentId?:unknown;fullName?:unknown;positionId?:unknown;slogan?:unknown;photoUrl?:unknown;accessCode?:unknown};const studentId=typeof d.studentId==="string"?d.studentId.trim():"";const fullName=typeof d.fullName==="string"?d.fullName.trim().replace(/\s+/g," "):"";const positionId=typeof d.positionId==="string"?d.positionId:"";const slogan=typeof d.slogan==="string"?d.slogan.trim():"";const photoUrl=typeof d.photoUrl==="string"?d.photoUrl.trim():"";if(!/^\d{1,40}$/.test(studentId)||fullName.length<2||fullName.length>120||!/^[0-9a-f-]{36}$/i.test(positionId)||slogan.length>100||(photoUrl&&(!/^https:\/\//i.test(photoUrl)||photoUrl.length>1000)))return null;return {studentId,fullName,positionId,slogan,photoUrl,accessCode:d.accessCode};}
-async function currentElection(tx:any,campus:string){const rows=await tx`SELECT e.id,e.status,e.registration_opens_at,e.registration_closes_at FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} ORDER BY e.created_at DESC LIMIT 1 FOR UPDATE`;return rows[0];}
-async function registrationAllowed(tx:any,e:any){if(!e||(e.status!=="draft"&&e.status!=="scheduled"))return false;const rows=await tx`SELECT (${e.registration_opens_at}::timestamptz IS NULL OR ${e.registration_opens_at}::timestamptz<=now()) AND (${e.registration_closes_at}::timestamptz IS NULL OR ${e.registration_closes_at}::timestamptz>now()) AS allowed`;return !!rows[0]?.allowed;}
+type ElectionRow = {id:string;status:string;registration_opens_at:Date|string|null;registration_closes_at:Date|string|null};
+async function currentElection(tx:TransactionSql,campus:string):Promise<ElectionRow|undefined>{const rows=await tx`SELECT e.id,e.status,e.registration_opens_at,e.registration_closes_at FROM elections e JOIN campuses c ON c.id=e.campus_id WHERE c.slug=${campus} ORDER BY e.created_at DESC LIMIT 1 FOR UPDATE`;return rows[0];}
+async function registrationAllowed(tx:TransactionSql,e:ElectionRow|undefined){if(!e||(e.status!=="draft"&&e.status!=="scheduled"))return false;const rows=await tx`SELECT (${e.registration_opens_at}::timestamptz IS NULL OR ${e.registration_opens_at}::timestamptz<=now()) AND (${e.registration_closes_at}::timestamptz IS NULL OR ${e.registration_closes_at}::timestamptz>now()) AS allowed`;return !!rows[0]?.allowed;}
 export async function POST(request:Request,{params}:{params:Promise<{campus:string}>}){
  const {campus}=await params;if(!campuses.has(campus))return NextResponse.json({error:"Campus not found."},{status:404});
  let body:unknown;try{body=await request.json()}catch{return NextResponse.json({error:"Invalid request."},{status:400})}
