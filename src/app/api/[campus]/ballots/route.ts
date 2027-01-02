@@ -68,19 +68,7 @@ export async function POST(
       const token = tokenRows[0];
       if (!token || token.status !== "open") return { error: "INVALID_OR_USED_TOKEN" as const };
 
-      const expectedPositions = await tx`
-        SELECT p.id
-        FROM positions p
-        WHERE p.election_id = ${token.election_id}
-          AND EXISTS (
-            SELECT 1 FROM candidates c
-            WHERE c.election_id = p.election_id
-              AND c.position_id = p.id
-              AND c.status = 'approved'
-              AND c.withdrawn_at IS NULL
-          )
-      `;
-      const expectedIds = new Set(expectedPositions.map((row) => String(row.id)));
+      const expectedPositions = await tx`\n        SELECT p.id\n        FROM positions p\n        WHERE p.election_id = ${token.election_id}\n      `;\n      const expectedIds = new Set(expectedPositions.map((row) => String(row.id)));
       if (
         expectedIds.size !== selections.length ||
         selections.some((selection) => !expectedIds.has(selection.positionId))
