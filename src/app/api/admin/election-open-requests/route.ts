@@ -27,8 +27,8 @@ export async function PATCH(request:Request){
     const campus=await tx`SELECT campus_id FROM elections WHERE id=${found[0].election_id}`;
     const other=await tx`SELECT id FROM elections WHERE campus_id=${campus[0].campus_id} AND status='open' AND id<>${found[0].election_id} LIMIT 1`;
     if(other[0])return {kind:"other_open"} as const;
-    const counts=await tx`SELECT (SELECT count(*) FROM positions WHERE election_id=${found[0].election_id})::int AS positions,(SELECT count(*) FROM voters WHERE election_id=${found[0].election_id})::int AS voters,(SELECT count(*) FROM candidates WHERE election_id=${found[0].election_id} AND status='approved' AND withdrawn_at IS NULL)::int AS candidates`;
-    if(!Number(counts[0]?.positions)||!Number(counts[0]?.voters)||!Number(counts[0]?.candidates))return {kind:"not_ready"} as const;
+    const counts=await tx`SELECT (SELECT count(*) FROM positions WHERE election_id=${found[0].election_id})::int AS positions,(SELECT count(*) FROM voters WHERE election_id=${found[0].election_id})::int AS voters,(SELECT count(*) FROM candidates WHERE election_id=${found[0].election_id} AND status='approved' AND withdrawn_at IS NULL)::int AS candidates,(SELECT count(*) FROM positions p WHERE p.election_id=${found[0].election_id} AND NOT EXISTS (SELECT 1 FROM candidates c WHERE c.position_id=p.id AND c.status='approved' AND c.withdrawn_at IS NULL))::int AS positions_without_candidates`;
+    if(!Number(counts[0]?.positions)||!Number(counts[0]?.voters)||!Number(counts[0]?.candidates)||Number(counts[0]?.positions_without_candidates)>0)return {kind:"not_ready"} as const;
     await tx`UPDATE elections SET status='open',opens_at=COALESCE(opens_at,now()),updated_at=now() WHERE id=${found[0].election_id}`;
    }
    await tx`UPDATE election_open_requests SET status=${data.decision==="approve"?"approved":"rejected"},reviewed_by=${session.id},reviewed_at=now() WHERE id=${requestId}`;
