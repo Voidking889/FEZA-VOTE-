@@ -44,8 +44,8 @@ export default function CampusTokenEntry({ campus }: { campus: string }) {
         return;
       }
       const available = (data.positions ?? []) as BallotPosition[];
-      if (!available.length) {
-        setMessage("Voting cannot begin because no approved candidates are available yet.");
+      if (!available.length || available.some((position) => !position.candidates?.length)) {
+        setMessage("Voting cannot begin until every position has at least one approved candidate.");
         return;
       }
       setPositions(available);
