@@ -16,13 +16,13 @@ export async function POST(
 ) {
   const { campus } = await params;
   const suffix = campusSuffix[campus];
-  if (!suffix) return NextResponse.json({ valid: false, message: "Unknown campus." }, { status: 404 });
+  if (!suffix) return NextResponse.json({ valid: false, message: "Invalid or used token" }, { status: 404 });
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ valid: false, message: "Enter your voting token." }, { status: 400 });
+    return NextResponse.json({ valid: false, message: "Invalid or used token" }, { status: 400 });
   }
 
   const suppliedToken =
@@ -31,17 +31,14 @@ export async function POST(
       : "";
   const expectedPattern = new RegExp(`^[A-Z0-9]{4}\\.${suffix}$`, "i");
   if (!expectedPattern.test(suppliedToken)) {
-    return NextResponse.json({
-      valid: false,
-      message: `This campus requires a token in the format XXXX.${suffix}.`,
-    }, { status: 400 });
+    return NextResponse.json({ valid: false, message: "Invalid or used token" }, { status: 400 });
   }
 
   const normalizedToken = `${suppliedToken.slice(0, 4).toUpperCase()}.${suffix}`;
   const tokenHash = createHash("sha256").update(normalizedToken).digest("hex");
   const sql = getDb();
   const rows = await sql`
-    SELECT vt.id
+    SELECT vt.id AS token_id, e.id AS election_id
     FROM voting_tokens vt
     JOIN elections e ON e.id = vt.election_id
     JOIN campuses c ON c.id = vt.campus_id
@@ -54,14 +51,39 @@ export async function POST(
   `;
 
   if (!rows[0]) {
-    return NextResponse.json({
-      valid: false,
-      message: "That token is invalid, already used, or does not belong to an open election in this campus.",
-    }, { status: 400 });
+    return NextResponse.json({ valid: false, message: "Invalid or used token" }, { status: 400 });
+  }
+
+  const positionRows = await sql`
+    SELECT p.id, p.title, p.display_order
+    FROM positions p
+    WHERE p.election_id = ${rows[0].election_id}
+      AND EXISTS (
+        SELECT 1 FROM candidates c
+        WHERE c.election_id = p.election_id
+          AND c.position_id = p.id
+          AND c.status = 'approved'
+          AND c.withdrawn_at IS NULL
+      )
+    ORDER BY p.display_order, p.created_at
+  `;
+  const positions = [];
+  for (const position of positionRows) {
+    const candidates = await sql`
+      SELECT id, full_name, photo_url, slogan
+      FROM candidates
+      WHERE election_id = ${rows[0].election_id}
+        AND position_id = ${position.id}
+        AND status = 'approved'
+        AND withdrawn_at IS NULL
+      ORDER BY full_name
+    `;
+    positions.push({ id: position.id, title: position.title, candidates });
   }
 
   return NextResponse.json({
     valid: true,
-    message: "Token verified for this campus. Your voting access is confirmed.",
+    message: "Token verified.",
+    positions,
   });
 }
