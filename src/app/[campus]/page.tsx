@@ -13,7 +13,7 @@ export default async function CampusPage({params}:{params:Promise<{campus:string
       AND (e.registration_closes_at IS NULL OR e.registration_closes_at>now())) AS registration_open
     FROM campuses c
     LEFT JOIN LATERAL (SELECT * FROM elections WHERE campus_id=c.id ORDER BY created_at DESC LIMIT 1) e ON true
-    LEFT JOIN election_turnout t ON t.election_id=e.id WHERE c.slug=${campus} LIMIT 1`;
+    LEFT JOIN LATERAL (SELECT COUNT(*)::bigint AS total_voters, COUNT(*) FILTER (WHERE used_at IS NOT NULL)::bigint AS voted, CASE WHEN COUNT(*)=0 THEN 0::numeric ELSE ROUND(100.0*COUNT(*) FILTER (WHERE used_at IS NOT NULL)/COUNT(*),2) END AS turnout_pct FROM voting_tokens WHERE election_id=e.id) t ON true WHERE c.slug=${campus} LIMIT 1`;
   const election=rows[0];
   const status=String(election?.status ?? "not_created");
   const isOpen=status==="open";
