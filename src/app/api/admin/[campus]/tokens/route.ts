@@ -10,13 +10,9 @@ const campusSuffix: Record<string, string> = {
   "feza-primary": "fepri",
 };
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ campus: string }> },
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ campus: string }> }) {
   const { campus } = await params;
   if (!campusSuffix[campus]) return NextResponse.json({ error: "Unknown campus." }, { status: 404 });
-
   const session = await getAdminSession(request);
   if (!session) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   if (session.role !== "super_admin" && session.electionCampusSlug !== campus) {
@@ -39,12 +35,27 @@ export async function GET(
   const row = rows[0];
   const total = Number(row?.total ?? 0);
   const used = Number(row?.used ?? 0);
-  return NextResponse.json({
-    electionExists: Boolean(row?.election_id),
-    total,
-    used,
-    available: Math.max(0, total - used),
-    capacity: 600,
+  const result: Record<string, unknown> = {
+    electionExists: Boolean(row?.election_id), total, used,
+    available: Math.max(0, total - used), capacity: 600,
     canGenerate: session.role === "super_admin",
-  });
+  };
+
+  // Token values are returned only to an authenticated super admin.
+  if (session.role === "super_admin" && row?.election_id) {
+    const tokenRows = await sql`
+      SELECT id, token_value, generated_at, used_at
+      FROM voting_tokens
+      WHERE election_id = ${row.election_id}
+      ORDER BY generated_at ASC, id ASC
+    `;
+    result.tokens = tokenRows.map((token) => ({
+      id: token.id,
+      token: token.token_value ?? null,
+      generatedAt: token.generated_at,
+      used: token.used_at !== null,
+      usedAt: token.used_at,
+    }));
+  }
+  return NextResponse.json(result);
 }
