@@ -29,7 +29,7 @@ export async function POST(
     typeof body === "object" && body !== null && "token" in body && typeof body.token === "string"
       ? body.token.trim()
       : "";
-  const expectedPattern = new RegExp(`^[A-Z0-9]{4}\\.${suffix}$`, "i");
+  const expectedPattern = new RegExp(`^[A-Z0-9]{4}\\\\.${suffix}$`, "i");
   if (!expectedPattern.test(suppliedToken)) {
     return NextResponse.json({ valid: false, message: "Invalid or used token" }, { status: 400 });
   }
@@ -54,7 +54,13 @@ export async function POST(
     return NextResponse.json({ valid: false, message: "Invalid or used token" }, { status: 400 });
   }
 
-  const positionRows = await sql`\n    SELECT p.id, p.title, p.display_order\n    FROM positions p\n    WHERE p.election_id = ${rows[0].election_id}\n    ORDER BY p.display_order, p.created_at\n  `;\n  const positions = [];
+  const positionRows = await sql`
+    SELECT p.id, p.title, p.display_order
+    FROM positions p
+    WHERE p.election_id = ${rows[0].election_id}
+    ORDER BY p.display_order, p.created_at
+  `;
+  const positions = [];
   for (const position of positionRows) {
     const candidates = await sql`
       SELECT id, full_name, photo_url, slogan
