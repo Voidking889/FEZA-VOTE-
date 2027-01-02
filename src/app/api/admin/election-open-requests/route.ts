@@ -39,7 +39,7 @@ export async function PATCH(request:Request){
   if(result.kind==="inactive")return NextResponse.json({error:"This election is no longer in a state that can be opened."},{status:409});
   if(result.kind==="registration_open")return NextResponse.json({error:"Close candidate registration before opening voting."},{status:409});
   if(result.kind==="other_open")return NextResponse.json({error:"Another election is already open for this campus."},{status:409});
-  if(result.kind==="not_ready")return NextResponse.json({error:"The election needs at least one position, one eligible voter and one approved candidate before it can open."},{status:409});
+  if(result.kind==="not_ready")return NextResponse.json({error:"The election needs at least one eligible voter and at least one approved candidate for every position before it can open."},{status:409});
   return NextResponse.json({success:true,message:data.decision==="approve"?"Request approved. Voting is now open.":"Request rejected. Voting remains closed."});
  }catch{return NextResponse.json({error:"Could not process the election opening request."},{status:500})}
 }
