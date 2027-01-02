@@ -30,10 +30,11 @@ export async function POST(
 
   const data = body as { token?: unknown; selections?: unknown };
   const suppliedToken = typeof data.token === "string" ? data.token.trim() : "";
-  const expectedPattern = new RegExp(`^[A-Z0-9]{4}\\.${suffix}$`, "i");
+  const expectedPattern = new RegExp(`^[A-Z0-9]{4}\\\\.${suffix}$`, "i");
   if (!expectedPattern.test(suppliedToken) || !Array.isArray(data.selections)) {
     return NextResponse.json({ error: "Invalid or used token" }, { status: 400 });
   }
+
   const selections = data.selections as Selection[];
   if (
     selections.length < 1 ||
@@ -57,7 +58,7 @@ export async function POST(
   try {
     const result = await sql.begin(async (tx) => {
       const tokenRows = await tx`
-        SELECT vt.id AS token_id, vt.election_id, e.status
+        SELECT vt.id AS token_id, vt.election_id, vt.used_at, e.status
         FROM voting_tokens vt
         JOIN elections e ON e.id = vt.election_id
         JOIN campuses c ON c.id = vt.campus_id
@@ -66,9 +67,16 @@ export async function POST(
         FOR UPDATE OF vt
       `;
       const token = tokenRows[0];
-      if (!token || token.status !== "open") return { error: "INVALID_OR_USED_TOKEN" as const };
+      if (!token || token.used_at !== null || token.status !== "open") {
+        return { error: "INVALID_OR_USED_TOKEN" as const };
+      }
 
-      const expectedPositions = await tx`\n        SELECT p.id\n        FROM positions p\n        WHERE p.election_id = ${token.election_id}\n      `;\n      const expectedIds = new Set(expectedPositions.map((row) => String(row.id)));
+      const expectedPositions = await tx`
+        SELECT p.id
+        FROM positions p
+        WHERE p.election_id = ${token.election_id}
+      `;
+      const expectedIds = new Set(expectedPositions.map((row) => String(row.id)));
       if (
         expectedIds.size !== selections.length ||
         selections.some((selection) => !expectedIds.has(selection.positionId))
@@ -106,7 +114,7 @@ export async function POST(
         WHERE id = ${token.token_id} AND used_at IS NULL
         RETURNING id
       `;
-      if (!consumed[0]) return { error: "INVALID_OR_USED_TOKEN" as const };
+      if (!consumed[0]) throw new Error("INVALID_OR_USED_TOKEN");
       return { success: true as const };
     });
 
@@ -118,6 +126,9 @@ export async function POST(
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_CANDIDATE") {
       return NextResponse.json({ error: "A selected candidate is no longer available. Please validate your token again." }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "INVALID_OR_USED_TOKEN") {
+      return NextResponse.json({ error: "Invalid or used token" }, { status: 409 });
     }
     return NextResponse.json({ error: "Your ballot could not be recorded. Please try again." }, { status: 500 });
   }
