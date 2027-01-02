@@ -35,7 +35,7 @@ export async function PUT(request:Request,{params}:{params:Promise<{campus:strin
   const e=await currentElection(tx,campus);if(!e)return {error:"There is no election for this campus."};if(!await registrationAllowed(tx,e))return {error:"Candidate registration is closed. Applications can no longer be edited."};
   const pos=await tx`SELECT id FROM positions WHERE id=${d.positionId} AND election_id=${e.id} AND regexp_replace(lower(trim(title)), '[^a-z]', '', 'g') IN ('president','vicepresident') LIMIT 1`;if(!pos[0])return {error:"Choose a valid position."};
   const found=await tx`SELECT id,application_access_hash,withdrawn_at FROM candidates WHERE election_id=${e.id} AND student_id=${d.studentId} FOR UPDATE`;
-  if(!found[0]||found[0].withdrawn_at||!matchesCode(d.accessCode,found[0].application_access_hash))return {error:"Application not found or the access code is incorrect."};
+  if(!found[0]||found[0].withdrawn_at||!matchesCode(d.accessCode as string,found[0].application_access_hash))return {error:"Application not found or the access code is incorrect."};
   await tx`UPDATE candidates SET full_name=${d.fullName},position_id=${d.positionId},photo_url=COALESCE(${d.photoUrl||null},photo_url),slogan=${d.slogan||null},status='pending',reviewed_by=NULL,reviewed_at=NULL,rejection_reason=NULL,submitted_at=now() WHERE id=${found[0].id}`;return {success:true};
  });if("error" in result)return NextResponse.json({error:result.error},{status:409});return NextResponse.json({success:true,message:"Application updated and returned to pending review."});
  }catch{return NextResponse.json({error:"Could not update your application."},{status:500});}
