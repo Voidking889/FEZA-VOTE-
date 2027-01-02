@@ -32,7 +32,7 @@ export async function PUT(request:Request,{params}:{params:Promise<{campus:strin
  let body:unknown;try{body=await request.json()}catch{return NextResponse.json({error:"Invalid request."},{status:400})}
  const d=fields(body);if(!d||!validCode(d.accessCode))return NextResponse.json({error:"Enter valid application details and your private access code."},{status:400});
  const sql=getDb();try{const result=await sql.begin(async tx=>{
-  const e=await currentElection(tx,campus);if(!await registrationAllowed(tx,e))return {error:"Candidate registration is closed. Applications can no longer be edited."};
+  const e=await currentElection(tx,campus);if(!e)return {error:"There is no election for this campus."};if(!await registrationAllowed(tx,e))return {error:"Candidate registration is closed. Applications can no longer be edited."};
   const pos=await tx`SELECT id FROM positions WHERE id=${d.positionId} AND election_id=${e.id} AND regexp_replace(lower(trim(title)), '[^a-z]', '', 'g') IN ('president','vicepresident') LIMIT 1`;if(!pos[0])return {error:"Choose a valid position."};
   const found=await tx`SELECT id,application_access_hash,withdrawn_at FROM candidates WHERE election_id=${e.id} AND student_id=${d.studentId} FOR UPDATE`;
   if(!found[0]||found[0].withdrawn_at||!matchesCode(d.accessCode,found[0].application_access_hash))return {error:"Application not found or the access code is incorrect."};
@@ -46,7 +46,7 @@ export async function DELETE(request:Request,{params}:{params:Promise<{campus:st
  if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid request."},{status:400});const d=body as {studentId?:unknown;accessCode?:unknown};const studentId=typeof d.studentId==="string"?d.studentId.trim():"";
  if(!/^\d{1,40}$/.test(studentId)||!validCode(d.accessCode))return NextResponse.json({error:"Enter your numeric Student ID and private application access code."},{status:400});
  const sql=getDb();try{const result=await sql.begin(async tx=>{
-  const e=await currentElection(tx,campus);if(!await registrationAllowed(tx,e))return {error:"Candidate registration is closed. Applications can no longer be withdrawn."};
+  const e=await currentElection(tx,campus);if(!e)return {error:"There is no election for this campus."};if(!await registrationAllowed(tx,e))return {error:"Candidate registration is closed. Applications can no longer be withdrawn."};
   const found=await tx`SELECT id,application_access_hash,withdrawn_at FROM candidates WHERE election_id=${e.id} AND student_id=${studentId} FOR UPDATE`;
   if(!found[0]||found[0].withdrawn_at||!matchesCode(d.accessCode as string,found[0].application_access_hash))return {error:"Application not found or the access code is incorrect."};
   await tx`UPDATE candidates SET status='rejected',withdrawn_at=now(),reviewed_by=NULL,reviewed_at=NULL,rejection_reason='Withdrawn by applicant' WHERE id=${found[0].id}`;return {success:true};
